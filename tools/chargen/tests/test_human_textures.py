@@ -654,6 +654,43 @@ def test_bib_apron_derive():
     assert d.panel == APRON["panel"] and d.bib == 0.26
 
 
+def test_tabard_derive():
+    """Castle guards' tabard (2026-11-28): front and back panel with a neck opening, the repo's
+    own image (written by gothar-chargen heraldry) instead of a tiling texture."""
+    piece = {**APRON, "tabard": 0.09, "image": "tabard_engelberg"}
+    piece.pop("texture")
+    (d,) = parse_human(_garb_kit({"derive": {"tabard": piece}}), "garb_x").derive
+    assert d.tabard == 0.09 and d.image == "tabard_engelberg" and d.texture is None
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"panel": None}, "tabard needs panel"),
+        ({"bib": 0.2}, "tabard needs panel"),
+        ({"tabard": 0.5}, "tabard"),
+        ({"image": "Tabard.png"}, "image"),
+        ({"image": "tabard_engelberg", "texture": "gothar/a/A.jpg"}, "image"),
+    ],
+)
+def test_invalid_tabard(change, message):
+    piece = {**APRON, "tabard": 0.09, **change}
+    piece = {k: v for k, v in piece.items() if v is not None}
+    if "image" not in change:
+        piece.pop("texture", None)
+    with pytest.raises(HumanError, match=message):
+        parse_human(_garb_kit({"derive": {"tabard": piece}}), "garb_x")
+
+
+def test_tabard_part_uses_the_heraldry_image():
+    """The built tabards reference textures/cloth/tabard_engelberg.png as written by heraldry."""
+    for st in ("thin", "average", "heavy"):
+        g = Gltf.load(CHARACTERS / "parts" / f"armor_m_{st}" / "tabard.glb")
+        uris = [i["uri"] for i in g.doc["images"]]
+        assert uris == ["../../textures/cloth/tabard_engelberg.png"], (st, uris)
+        assert [m["name"] for m in g.doc["materials"]] == ["cloth_tabard"]
+
+
 @pytest.mark.parametrize(
     ("pouch", "message"),
     [([0.1, 0.1], "pouch ="), ([0.1, 0.5, 0.05], "pouch ="), ("big", "pouch =")],

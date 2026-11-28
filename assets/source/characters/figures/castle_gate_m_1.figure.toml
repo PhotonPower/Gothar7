@@ -1,0 +1,24 @@
+# castle_gate_m_1: castle guard of the Engelberg at the gate: mail, tabard with the Engelberg arms, kettle_helm (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_m_average/body.glb"
+head = "parts/head_m_rough/head.glb"
+beard = "parts/hair_m_rough/beard_stubble.glb"
+hair = "parts/hair_m_rough/hair_buzz.glb"
+cloth = [
+    "parts/armor_m_average/mail_tunic.glb",
+    "parts/armor_m_average/tabard.glb",
+    "parts/armor_m_average/wrapped_trousers.glb",
+    "parts/armor_m_average/wrapped_boots.glb",
+    "parts/armor_m_average/gloves_medium.glb",
+    "parts/headgear_m_average/kettle_helm.glb",
+]
+
+[palette]
+hair = "#3a2a1e"
+beard_stubble = "#2e2219"
+cloth_wrapped_trousers = "#3a3a40"
+
+[anim]                 # walk-style variant (gait.glb)
+variant = "military"

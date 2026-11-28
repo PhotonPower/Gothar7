@@ -433,6 +433,18 @@ Kleidungs-Kit) – mit eingebauter Kleidung ließ die reduzierte Hose in Bewegun
   - **Retusche** (`[retouch]`): Rechtecke in Texturkoordinaten bekommen einen versetzten Bereich derselben Textur –
     so ist das Zeichen der Quelle auf der Brust des Kettenhemds entfernt (Entscheidung Projektinhaber 2026-10-03),
     reproduzierbar bei jedem Neubau.
+  - **Wappenrock `tabard`** (Burgwache Engelberg, 2026-11-28; Männer, alle drei Staturen): eigene Geometrie
+    (`tabard = <halbe Breite der Halsöffnung>` zu `panel`) – eine Vorder- und eine Rückbahn zwischen 10 cm über
+    dem Knie und der Schulter (`band_at = ["calf_l", "clavicle_l"]`), über den Schultern mit einer Naht verbunden,
+    vorn tiefer ausgeschnitten. Über der Taille liegen die Bahnen am Körper, darunter hängen sie gerade (wie
+    `apron`, etwas weiter abstehend über dem Kettenhemd-Schoß); die Arme zählen
+    für die Breite nicht. Die hängenden Bahnen folgen den Beinen nur zu 40 % (der Rest auf `pelvis`), so reißt
+    der Stoff beim Gehen nicht zwischen den Beinen auf; beim Rennen und Hocken schneidet der Oberschenkel
+    vorn durch (Platzhalter-Clips, akzeptiert wie bei der Schürze). Textur: **`image = "tabard_engelberg"`** –
+    das Bild `textures/cloth/tabard_engelberg.png` (512 × 1024) schreibt `gothar-chargen heraldry`; der Bau nimmt
+    es unverändert (keine Kopie, keine Tönung). UV: u = 0,5 + x / Breite (Rückbahn gespiegelt, das Wappen liest
+    sich auch von hinten richtig), v von der Hemdkante (0) bis zur Schulter (0,94), darüber die Nähte; das Wappen
+    sitzt auf der Brust, unten eine goldene Borte. ≈ 770 Dreiecke.
   - Mittlere Figur ≈ 15–16 k, leichte ≈ 16–17 k Dreiecke (Testfiguren `test_armor_{light,medium}_{m,f}`, nur zur
     Prüfung – wer was trägt, entscheidet der Projektinhaber).
   - **schwer (F3l, Entscheidung Projektinhaber 2026-10-03):** Gothic-Richtung – die mittlere Linie plus Platten,
@@ -706,7 +718,10 @@ Blender verkleinert nur die Bildtexturen; Apfel, Brot, rotes Glas, Kork und Schm
   Rüstung mit Helm), `farmer` (7, abgetragen, Strohhüte, Schürzen), `hunter` (4, nur Männer, Leder, gewickelte Hosen
   und Stiefel), `outcast` (5, Lumpen; barfuß oder in Stoffschuhen), `merchant` (8, besser gekleidete Bürger
   Leonbergs in gefärbtem Tuch, alle mit Geldbeutel, dazu Barett, Haube oder Weste; 2026-10-08), `monk` (2, nur
-  Männer; Kutte, Strick als Gürtel, mit Kapuze bzw. barfuß) und `beggar` (3; Lumpen, barfuß; 2026-10-08). Manifeste `figures/<set>_<m|f>_<n>.figure.toml`;
+  Männer; Kutte, Strick als Gürtel, mit Kapuze bzw. barfuß), `beggar` (3; Lumpen, barfuß; 2026-10-08) und
+  die Burgwache der Stauferburg Engelberg (2026-11-28, nur Männer, mittlere Rüstung mit Wappenrock
+  `tabard`, Gang `military`): `castle_gate` (3, Torwache: Kesselhelm, Handschuhe, einmal mit Beinschienen)
+  und `castle_watch` (3, Wachgang: Nasalhelm bzw. Eisenhaube, kurze Handschuhe). Manifeste `figures/<set>_<m|f>_<n>.figure.toml`;
   sie mischen Kopf, Frisur und Bart, Statur, Kleidung und Palette.
 - **Benannte Figuren** (je ein NPC, in keinem Set): `smith` (Lederschürze), `innkeeper` (sauber, Schürze),
   `market_woman` (Mieder über dem langen Rock), `gate_guard` (mittlere Rüstung, Kesselhelm), `guard_captain`

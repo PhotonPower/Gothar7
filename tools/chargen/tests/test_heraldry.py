@@ -17,8 +17,12 @@ from gothar_chargen.heraldry import (
     DRAFTS,
     ENGELBERG,
     HERALDRY_DIR,
+    TABARD_DIR,
+    TABARD_FILE,
+    TABARD_SIZE,
     render_arms,
     render_banner,
+    render_tabard,
     saturation,
     shield_sdf,
 )
@@ -31,12 +35,16 @@ FOLDER = REPO / HERALDRY_DIR
 
 @pytest.fixture(scope="module")
 def fresh() -> dict[str, np.ndarray]:
-    return {ARMS_FILE: render_arms(ENGELBERG), BANNER_FILE: render_banner(ENGELBERG)}
+    return {
+        ARMS_FILE: render_arms(ENGELBERG),
+        BANNER_FILE: render_banner(ENGELBERG),
+        TABARD_FILE: render_tabard(ENGELBERG),
+    }
 
 
-@pytest.mark.parametrize("name", [ARMS_FILE, BANNER_FILE])
+@pytest.mark.parametrize("name", [ARMS_FILE, BANNER_FILE, TABARD_FILE])
 def test_repository_file_matches_generator(name, fresh):
-    data = (FOLDER / name).read_bytes()
+    data = ((REPO / TABARD_DIR if name == TABARD_FILE else FOLDER) / name).read_bytes()
     info = image_info(data)
     assert info.format == "png" and info.alpha
     assert is_power_of_two(info.width) and is_power_of_two(info.height)
@@ -95,4 +103,13 @@ def test_banner_swallowtail(fresh):
 def test_cli_writes_into_out(tmp_path):
     buf = io.StringIO()
     assert main(["heraldry", "--out", str(tmp_path)], out=buf) == 0
-    assert {p.name for p in tmp_path.iterdir()} == {ARMS_FILE, BANNER_FILE}
+    assert {p.name for p in tmp_path.iterdir()} == {ARMS_FILE, BANNER_FILE, TABARD_FILE}
+
+
+def test_tabard_cloth(fresh):
+    img = fresh[TABARD_FILE]
+    assert img.shape == (TABARD_SIZE[1], TABARD_SIZE[0], 4)
+    assert img[..., 3].min() == 255  # opaque cloth
+    h, w = img.shape[:2]
+    assert img[h * 3 // 10, w // 2, :3].tolist() != img[h // 2, w // 2, :3].tolist()  # arms
+    assert (REPO / TABARD_DIR / TABARD_FILE).stat().st_size < 500_000

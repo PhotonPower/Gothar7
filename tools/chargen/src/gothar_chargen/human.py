@@ -134,6 +134,8 @@ DERIVE_KEYS = {
     "band_at",
     "panel",
     "bib",
+    "tabard",
+    "image",
     "pouch",
     "rim_smooth",
 }
@@ -171,6 +173,10 @@ class Derive:
     band_at: tuple[str, str] | None = None  # joints of the reference rig for the low/high cut
     panel: float = 0.0  # own front panel this wide (metres) between the band heights
     bib: float = 0.0  # with panel: this wide above the waist (spine_01), a bib apron; 0 = none
+    tabard: float = 0.0  # with panel: front and back panel joined over the shoulders, neck
+    # opening of this half width (metres); 0 = a front panel only
+    image: str | None = None  # own colour image textures/cloth/<image>.png in the repository
+    # (written by another command, e.g. heraldry), used as is instead of `texture`
     pouch: tuple[float, float, float] | None = None  # own pouch at the belt: width, height, depth
     rim_smooth: int = 0  # passes smoothing the open edges after the cuts (jagged armholes)
     bones: tuple[str, ...] = ()  # limit the weights to bones with these prefixes (stiff plates)
@@ -524,6 +530,13 @@ def _parse_derive(raw: object) -> tuple[Derive, ...]:
             raise HumanError(f'{where}: panel needs from = "basemesh" and band')
         if d.get("bib") and not d.get("panel"):
             raise HumanError(f"{where}: bib needs panel")
+        if d.get("tabard") and (not d.get("panel") or d.get("bib")):
+            raise HumanError(f"{where}: tabard needs panel (and no bib)")
+        image = d.get("image")
+        if image is not None and (
+            not isinstance(image, str) or not _NAME.match(image) or "texture" in d
+        ):
+            raise HumanError(f"{where}: image is a texture name in textures/cloth (no texture)")
         pouch = d.get("pouch")
         if pouch is not None and (
             d["from"] != BASEMESH
@@ -587,6 +600,8 @@ def _parse_derive(raw: object) -> tuple[Derive, ...]:
                 band_at=band_at,
                 panel=_number(d, "panel", where, 0.0, 1.0, 0.0),
                 bib=_number(d, "bib", where, 0.0, 0.6, 0.0),
+                tabard=_number(d, "tabard", where, 0.0, 0.15, 0.0),
+                image=image,
                 pouch=(float(pouch[0]), float(pouch[1]), float(pouch[2])) if pouch else None,
                 rim_smooth=int(_number(d, "rim_smooth", where, 0, 50, 0)),
                 bones=_names(d, "bones", where),
