@@ -22,6 +22,7 @@ NAMED |= {
 }
 NAMED |= {"potter", "herbalist", "priest", "musician"}  # Leonberg's trades, priest, musician
 GUILDS_MEN_ONLY = {"guard", "hunter", "monk"}  # owner decision 2026-10-04, as in Gothic
+GUILDS_MEN_ONLY |= {"castle_gate", "castle_watch"}  # Engelberg castle guards (2026-11-28)
 
 
 def _sets() -> dict[str, list[str]]:
@@ -90,6 +91,7 @@ def test_walk_style_variants():
     for path in sorted((SOURCE / "characters" / "figures").glob("*.figure.toml")):
         used[path.name.removesuffix(".figure.toml")] = load_figure(path).variant
     assert used["guard_m_1"] == used["guard_captain"] == "military"
+    assert used["castle_gate_m_1"] == used["castle_watch_m_1"] == "military"
     assert used["peasant_woman"] == used["citizen_f_1"] == "woman"
     assert used["old_man"] == "old" and used["innkeeper"] == "relaxed"
     assert used["test_plain"] is None

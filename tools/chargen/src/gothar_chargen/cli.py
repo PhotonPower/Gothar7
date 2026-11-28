@@ -43,7 +43,7 @@ from gothar_chargen.fabrics import apply_fray_materials, load_fabrics
 from gothar_chargen.figure import SUFFIX as FIGURE_SUFFIX
 from gothar_chargen.figure import FigureError
 from gothar_chargen.gltf import Gltf, GltfError
-from gothar_chargen.heraldry import HERALDRY_DIR, write_drafts, write_heraldry
+from gothar_chargen.heraldry import HERALDRY_DIR, TABARD_DIR, write_drafts, write_heraldry
 from gothar_chargen.human import SUFFIX as HUMAN_SUFFIX
 from gothar_chargen.human import HumanError, load_human
 from gothar_chargen.items import build_items, validate_item
@@ -682,7 +682,10 @@ def _cmd_heraldry(args: argparse.Namespace, out: TextIO) -> int:
     if args.out is None and root is None:
         print("error: repository not found; use --out", file=out)
         return EXIT_ERROR
-    paths = write_heraldry(args.out or root / HERALDRY_DIR, args.seed)
+    if args.out is not None:
+        paths = write_heraldry(args.out, args.seed)
+    else:
+        paths = write_heraldry(root / HERALDRY_DIR, args.seed, root / TABARD_DIR)
     if args.drafts is not None:
         paths += write_drafts(args.drafts, args.seed)
     for p in paths:
@@ -870,7 +873,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--background", type=Path, help="screenshot behind the mock-up")
     p.set_defaults(func=_cmd_ui_frames)
 
-    p = sub.add_parser("heraldry", help="Engelberg arms and banner -> items/textures/heraldry")
+    p = sub.add_parser("heraldry", help="Engelberg arms, banner and tabard cloth (repository)")
     p.add_argument("--out", type=Path, help="output folder (default: repository)")
     p.add_argument("--seed", type=int, default=7, help="random seed (default 7)")
     p.add_argument("--drafts", type=Path, help="also write every draft design here (review)")

@@ -1,0 +1,24 @@
+# castle_watch_m_2: castle guard of the Engelberg on the wall walk: mail, tabard with the Engelberg arms, nasal_helmet (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_m_thin/body.glb"
+head = "parts/head_m_stubble/head.glb"
+beard = "parts/hair_m_stubble/beard_goatee.glb"
+hair = "parts/hair_m_stubble/hair_buzz.glb"
+cloth = [
+    "parts/armor_m_thin/mail_tunic.glb",
+    "parts/armor_m_thin/tabard.glb",
+    "parts/armor_m_thin/wrapped_trousers.glb",
+    "parts/armor_m_thin/wrapped_boots.glb",
+    "parts/armor_m_thin/gloves_short.glb",
+    "parts/headgear_m_thin/nasal_helmet.glb",
+]
+
+[palette]
+hair = "#3a2a1e"
+beard = "#2e2219"
+cloth_wrapped_trousers = "#3a3a40"
+
+[anim]                 # walk-style variant (gait.glb)
+variant = "military"

@@ -415,6 +415,8 @@ def _copy_skin(basemesh: bpy.types.Object, d: Derive) -> bpy.types.Object:
         skin["gothar_texture"] = str(data / d.texture)
     if d.normal:
         skin["gothar_normal"] = str(data / d.normal)
+    if d.image:
+        skin["gothar_image"] = d.image
     return skin
 
 
@@ -591,7 +593,9 @@ def _derive(
     joints = joints or {}
     if d.dome:
         _dome(obj, heads)
-    if d.panel and d.band is not None and d.band_at is not None:
+    if d.panel and d.band is not None and d.band_at is not None and d.tabard:
+        _tabard(obj, d.panel, *_band_heights(d, joints), float(joints["spine_01"][2]), d.tabard)
+    elif d.panel and d.band is not None and d.band_at is not None:
         waist = float(joints["spine_01"][2]) if d.bib else None
         _panel(obj, d.panel, *_band_heights(d, joints), bib=d.bib, waist=waist)
     if d.pouch is not None:
@@ -807,6 +811,160 @@ def _panel(
     bm.free()
     print(
         f"[chargen] panel {2 * half.min():.2f}-{2 * half.max():.2f} m wide, {high - low:.2f} m long"
+    )
+
+
+TABARD_ARMS = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+TABARD_GRID = (12, 18)  # columns, rows of the front and of the back panel
+TABARD_NECK_DIP = (0.05, 0.02)  # metres the neckline dips in front and at the back
+TABARD_TOP_V = 0.94  # texture v of the panels' top row; the shoulder seams lie above it
+TABARD_LEGS = 0.4  # share of the legs' movement the hanging panels follow (rest: the pelvis)
+TABARD_FLARE = 0.03  # metres the hanging panels stand out beyond an apron's flare (mail skirt)
+TABARD_RIDGE = 0.08  # metres above the top row within which the shoulder seam finds the skin
+
+
+def _tabard(
+    obj: bpy.types.Object, width: float, low: float, high: float, waist: float, neck: float
+) -> None:
+    """Own geometry: a tabard (sleeveless surcoat) - a front and a back panel between the
+    heights `low` and `high`, joined over the shoulders, with a neck opening of half width `neck`.
+    Above the waist both panels lie on the body; below it they hang straight down (as `_panel`),
+    with a slight flare, soft folds and sides falling back. The arms (bone weights) are ignored,
+    so the panels stay as wide as the chest. Texture: absolute x (u = 0.5 + x / panel width, the
+    back mirrored, so both show the same picture the right way round), v from the hem (0) to the
+    top row (`TABARD_TOP_V`); the shoulder seams above. Every vertex takes the bone weights of the
+    nearest skin vertex."""
+    co = _coords(obj)
+    mesh = obj.data
+    groups = {g.index: g.name for g in obj.vertex_groups}
+    arm = np.zeros(len(co), dtype=bool)
+    for v in mesh.vertices:
+        bones = [g for g in v.groups if g.group in groups]
+        if bones:
+            best = groups[max(bones, key=lambda g: g.weight).group]
+            arm[v.index] = best.startswith(TABARD_ARMS)
+    torso = co[~arm & (np.abs(co[:, 0]) < width)]
+    cols, rows = TABARD_GRID
+    zs = np.linspace(high, low, rows)  # top row first
+    half = np.full(rows, width / 2)
+    for r, z in enumerate(zs):
+        level = torso[np.abs(torso[:, 2] - z) < PANEL_REACH[1]]
+        if len(level):
+            half[r] = min(width / 2, PANEL_HUG * float(np.abs(level[:, 0]).max()))
+    widest = int(np.argmax(half[: rows // 2]))
+    below = (np.arange(rows) > widest) & (zs < waist)
+    half = np.where(below, np.maximum(half, half[widest] * (1.0 - PANEL_TAPER)), half)
+    across = np.linspace(-1.0, 1.0, cols)
+    xs = half[:, None] * across[None, :]
+    drape = np.clip((waist - zs) / (waist - low), 0.0, 1.0)[:, None]  # 0 above the waist
+    wave = (across + 1.0) / 2
+    folds = 0.6 * (0.5 - 0.5 * np.cos(2 * np.pi * PANEL_FOLDS[0] * wave)) + 0.4 * (
+        0.5 - 0.5 * np.cos(2 * np.pi * PANEL_FOLDS[1] * wave + 1.3)
+    )
+    sides = {}
+    for side in (-1.0, 1.0):  # front (the figure faces -Y), back
+        ys = np.empty((rows, cols))
+        for r, z in enumerate(zs):
+            for c in range(cols):
+                near = torso[
+                    (np.abs(torso[:, 0] - xs[r, c]) < PANEL_REACH[0])
+                    & (np.abs(torso[:, 2] - z) < PANEL_REACH[1])
+                ]
+                surface = float((near[:, 1] * side).max()) if len(near) else -np.inf
+                hangs = r > 0 and z < waist
+                ys[r, c] = max(surface, ys[r - 1, c]) if hangs else surface  # never recedes
+            valid = np.isfinite(ys[r])
+            if not valid.any():
+                raise SystemExit(f"tabard: no skin at height {z:.2f} m")
+            idx = np.arange(cols)
+            nearest = idx[valid][np.abs(idx[:, None] - idx[valid][None, :]).argmin(axis=1)]
+            ys[r] = ys[r, nearest]
+        for _ in range(2):  # even out the columns a little (no single-column dents)
+            ys[:, 1:-1] = np.maximum(ys[:, 1:-1], (ys[:, :-2] + ys[:, 1:-1] + ys[:, 2:]) / 3)
+        ys += (PANEL_FLARE + TABARD_FLARE) * drape
+        ys += PANEL_ARCH * (1.0 - across[None, :] ** 2) + PANEL_FOLD_DEPTH * drape * folds[None, :]
+        ys -= PANEL_WRAP * across[None, :] ** 2 * drape
+        sides[side] = ys * side  # back to Blender y
+    # the neckline: the top row dips in the middle
+    inside = np.abs(xs[0]) < neck
+    dip = np.where(inside, 1.0 - (xs[0] / neck) ** 2, 0.0)
+    hem = np.where(np.arange(rows) == rows - 1, 1.0, 0.0)[:, None]
+    zgrid = {}
+    for s, d in ((-1.0, TABARD_NECK_DIP[0]), (1.0, TABARD_NECK_DIP[1])):
+        z = np.repeat(zs[:, None], cols, axis=1) - PANEL_HEM * hem * folds[None, :]
+        z[0] -= d * dip
+        zgrid[s] = z
+    weights = [{g.group: g.weight for g in v.groups} for v in mesh.vertices]
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    deform = bm.verts.layers.deform.verify()
+    span = 2.0 * float(half.max())
+
+    pelvis = obj.vertex_groups.get("pelvis")
+
+    def vert(p: np.ndarray) -> bmesh.types.BMVert:
+        v = bm.verts.new(tuple(float(x) for x in p))
+        nearest = int(np.argmin(np.linalg.norm(co - p, axis=1)))
+        # below the waist the panels hang from the hips and follow the legs only in part
+        hang = float(np.clip((waist - p[2]) / (waist - low), 0.0, 1.0)) if pelvis else 0.0
+        follow = 1.0 - (1.0 - TABARD_LEGS) * min(1.0, 3.0 * hang)
+        mixed = {g: w * follow for g, w in weights[nearest].items()}
+        if pelvis and follow < 1.0:
+            mixed[pelvis.index] = mixed.get(pelvis.index, 0.0) + (1.0 - follow)
+        for group, w in mixed.items():
+            v[deform][group] = w
+        return v
+
+    def tex(p: np.ndarray, side: float) -> tuple[float, float]:
+        u = 0.5 + float(p[0]) / span * (1.0 if side < 0 else -1.0)
+        return u, TABARD_TOP_V * (float(p[2]) - low) / (high - low)
+
+    grids = {}
+    for s in sides:
+        pts = np.stack([xs, sides[s], zgrid[s]], axis=-1)
+        grids[s] = (pts, [[vert(pts[r, c]) for c in range(cols)] for r in range(rows)])
+    for s, (pts, g) in grids.items():
+        for r in range(rows - 1):
+            for c in range(cols - 1):
+                cells = ((r, c), (r + 1, c), (r + 1, c + 1), (r, c + 1))
+                f = bm.faces.new([g[rr][cc] for rr, cc in cells])
+                f.smooth = True
+                for loop, (rr, cc) in zip(f.loops, cells, strict=True):
+                    loop[uv].uv = tex(pts[rr, cc], s)
+    # shoulder seams: a ridge row over the shoulders between the top rows, outside the neck
+    (fp, fg), (bp, bg) = grids[-1.0], grids[1.0]
+    ridge = []
+    for c in range(cols):
+        mid = (fp[0, c] + bp[0, c]) / 2
+        near = torso[
+            (np.abs(torso[:, 0] - mid[0]) < PANEL_REACH[0])
+            & (torso[:, 1] > fp[0, c][1])
+            & (torso[:, 1] < bp[0, c][1])
+            & (torso[:, 2] < high + TABARD_RIDGE)
+        ]
+        top = max(float(near[:, 2].max()) if len(near) else float(mid[2]), float(mid[2]))
+        ridge.append(np.array([mid[0], mid[1], top]))
+    rv = [vert(p) for p in ridge]
+    for c in range(cols - 1):
+        if inside[c] or inside[c + 1]:
+            continue  # the neck opening
+        for g, pts, s in ((fg, fp, -1.0), (bg, bp, 1.0)):
+            f = bm.faces.new([g[0][c], g[0][c + 1], rv[c + 1], rv[c]])
+            f.smooth = True
+            a, b = tex(pts[0, c], s), tex(pts[0, c + 1], s)
+            for loop, t in zip(f.loops, (a, b, (b[0], 1.0), (a[0], 1.0)), strict=True):
+                loop[uv].uv = t
+    centre = np.array([0.0, float(co[:, 1].mean()), (high + low) / 2])
+    for f in bm.faces:  # every face points away from the body (front, back, up on the seams)
+        out = np.array(f.calc_center_median()) - centre
+        f.normal_update()  # new faces carry no normal yet
+        if float(np.dot(np.array(f.normal), out)) < 0:
+            f.normal_flip()
+    bm.to_mesh(mesh)
+    bm.free()
+    print(
+        f"[chargen] tabard {2 * half.min():.2f}-{2 * half.max():.2f} m wide,"
+        f" {high - low:.2f} m long, neck {2 * neck:.2f} m"
     )
 
 
@@ -1205,6 +1363,19 @@ def _rebuild_material(obj: bpy.types.Object, role: str, stem: str, human: Human,
     bsdf.inputs["Roughness"].default_value = 0.85
     tint = human.tints.get(stem) or (human.tints.get("skin") if role == "skin" else None)
     category = CATEGORY[role]
+    if "gothar_image" in obj:  # own image from the repository, used as is (no copy, no tint)
+        characters = Path(bpy.context.scene["gothar_characters"])
+        path = characters / "textures" / category / f"{obj['gothar_image']}.png"
+        if not path.is_file():
+            raise SystemExit(f"image not found: {path} (run the command that writes it first)")
+        image = bpy.data.images.load(str(path), check_existing=False)
+        image.name = f"{category}/{obj['gothar_image']}"
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = image
+        links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+        return
     neutral = kit and human.neutral
     suffix = "_neutral" if neutral else f"_{tint[1:].lower()}" if tint else ""
     mask = role in MASK_ROLES
@@ -1278,6 +1449,7 @@ def main() -> None:
     basemesh = next(o for o in meshes if "gothar_type" not in o and o.vertex_groups.get("head"))
     for o in [o for o in meshes if o is not basemesh and "gothar_type" not in o]:
         bpy.data.objects.remove(o)  # helpers MPFB adds (none expected)
+    bpy.context.scene["gothar_characters"] = str(args.out_dir.resolve().parent.parent)
     for d in human.derive:
         if d.source == BASEMESH:
             _copy_skin(basemesh, d)

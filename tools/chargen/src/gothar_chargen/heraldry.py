@@ -6,6 +6,8 @@ library only), deterministic for a seed, and written as RGBA PNG to
 - ``engelberg_arms.png``: the shield alone (transparent outside), the motif for tabards and decor;
 - ``engelberg_banner.png``: a hanging banner (cloth, field colour, the arms, swallowtail cut out in
   alpha - use alpha MASK) for the castle; ``welt`` maps it onto its banner and flag geometry.
+- ``characters/textures/cloth/tabard_engelberg.png``: the cloth of the castle guards' tabard (the
+  arms on the chest; used as is by the derived part ``tabard``, recipe key ``image``).
 
 The arms are freely designed (``figuren-stil.md``: no likeness to real arms or brands): on a blue
 heater shield with a gold bordure a silver angel in a long robe with a golden halo between a pair
@@ -384,17 +386,62 @@ def render_banner(
     return _finish(rgb, alpha, width, height)
 
 
+TABARD_DIR = Path("assets/source/characters/textures/cloth")
+TABARD_FILE = "tabard_engelberg.png"
+TABARD_SIZE = (512, 1024)  # width, height: about 1.1 px per mm on the panels of the tabard
+TABARD_ARMS = (0.5, 0.70, 0.60)  # centre u, centre v (from the hem), width as a share of u
+TABARD_HEM = 0.035  # gold hem band at the bottom (share of v)
+
+
+def render_tabard(
+    arms: Arms = ENGELBERG, seed: int = DEFAULT_SEED, size: tuple[int, int] = TABARD_SIZE
+) -> Array:
+    """(height, width, 4) uint8 RGBA (opaque): the cloth of the guards' tabard (part ``tabard``,
+    characters-pipeline.md §6). UV layout of the part: u = 0.5 + x / panel width (the back
+    mirrored), v from the hem (0) to the shoulders (1); the arms sit on the chest, a gold band
+    edges the hem. Woven cloth, slightly worn (castle guards: cared for, not new)."""
+    width, height = size
+    rng = np.random.default_rng([seed, 0x7AB4D])
+    x, y = _grid(width, height)
+    c = arms.colours()
+    v = 1.0 - y / height  # texture v (0 at the hem)
+    cloth = _cloth(rng, height * SS, width * SS)
+    rgb = c["field"] * cloth[..., None]
+    band = v < TABARD_HEM
+    rgb = np.where(band[..., None], c["metal"] * cloth[..., None], rgb)
+    line = np.abs(v - TABARD_HEM) < 0.0025
+    rgb = np.where(line[..., None], c["line"] * 1.2, rgb)
+    cu, cv, share = TABARD_ARMS
+    scale = width * share / (2 * SHIELD_HALF)
+    u = (x - cu * width) / scale
+    sv = (y - (1.0 - cv) * height) / -scale
+    m = shield_sdf(u, sv) < 2.0 / scale
+    srgb, sa = shield(u[m], sv[m], arms, 1.0 / scale)
+    srgb = srgb * (0.6 + 0.4 * cloth[m])[..., None]  # embroidered into the cloth
+    rgb[m] = rgb[m] * (1.0 - sa[..., None]) + srgb * sa[..., None]
+    dirt = periodic_noise(rng, height * SS, width * SS, 4, 2, octaves=3)
+    rgb = rgb * (1.0 - 0.05 * (1.0 - v) + 0.03 * dirt)[..., None]  # darker towards the hem
+    return _finish(rgb, np.ones(x.shape), width, height)
+
+
 # --------------------------------------------------------------------------- output
 
 
-def write_heraldry(out_dir: Path, seed: int = DEFAULT_SEED) -> list[Path]:
-    """Writes ``engelberg_arms.png`` and ``engelberg_banner.png`` into ``out_dir``."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+def write_heraldry(
+    out_dir: Path, seed: int = DEFAULT_SEED, tabard_dir: Path | None = None
+) -> list[Path]:
+    """Writes ``engelberg_arms.png`` and ``engelberg_banner.png`` into ``out_dir`` and the
+    tabard cloth ``tabard_engelberg.png`` into ``tabard_dir`` (default: ``out_dir``)."""
+    tabard_dir = tabard_dir or out_dir
+    for d in (out_dir, tabard_dir):
+        d.mkdir(parents=True, exist_ok=True)
     arms = out_dir / ARMS_FILE
     arms.write_bytes(png_bytes(render_arms(ENGELBERG)))
     banner = out_dir / BANNER_FILE
     banner.write_bytes(png_bytes(render_banner(ENGELBERG, seed)))
-    return [arms, banner]
+    tabard = tabard_dir / TABARD_FILE
+    tabard.write_bytes(png_bytes(render_tabard(ENGELBERG, seed)))
+    return [arms, banner, tabard]
 
 
 def write_drafts(out_dir: Path, seed: int = DEFAULT_SEED) -> list[Path]:
