@@ -1,7 +1,7 @@
 {
  "version": 1,
  "status": "Plan freigegeben (Projektinhaber über den Koordinator, 2026-11-28): Stauferburg auf dem Engelberg, bewohnt; der Engelbergturm wird der Bergfried; ohne Zugbrücke",
- "note": "W9-1 (docs/design/engelberg-burg.md): Burgplateau, Burgweg mit Wegnetz, Rodung im Gipfelwald, Weinbergterrassen. Lokale Meter x (Ost), z (Süd). Mechanik in gothar_worldgen/engelberg.py (export-terrain, waynet, Vegetation), Werte hier. Der Burgweg folgt einer Suche geringster Kosten (Steigung höchstens 11°, Querneigung, Kurven; Häuser frei), geglättet; oben von Hand eine Kehre am Nordhang (x 700, z −195) und der Bogen zum Tor im Westen des Plateaus.",
+ "note": "W9-1/W9-2 (docs/design/engelberg-burg.md): Burgplateau, Burgweg mit Wegnetz, Rodung im Gipfelwald, Weinbergterrassen. Lokale Meter x (Ost), z (Süd). Mechanik in gothar_worldgen/engelberg.py (export-terrain, waynet, Vegetation), Werte hier. Der Burgweg folgt einer Suche geringster Kosten (Steigung höchstens 11°, Querneigung, Kurven; Häuser frei), geglättet; oben von Hand eine Kehre am Nordhang (x 700, z −195) und der Bogen zum Tor im Westen des Plateaus.",
  "plateau": {
   "polygon": [
    [693.0, -140.0],
@@ -16,13 +16,22 @@
   "wallMinM": 0.4,
   "probeM": 1.5,
   "parapetM": 0.6,
-  "minRunM": 2.0
+  "minRunM": 2.0,
+  "ditch": {
+   "note": "W9-2: außen vor den Mauern fällt das Gelände ab (am Grat ein Halsgraben); neben der Rampe des Burgwegs läuft es aus",
+   "dropM": 2.5,
+   "widthM": 12.0,
+   "roadFadeM": 5.0
+  }
  },
  "keep": {
-  "center": [743.0, -119.0],
+  "center": [742.5, -119.0],
   "sizeM": 9.0,
   "building": "DEBW_001000623VB",
-  "note": "Bergfried an der Stelle des Engelbergturms (LoD2 31,7 m, 49,6 m²); kommt in W9-2, der Platz bleibt frei"
+  "note": "Bergfried an der Stelle des Engelbergturms (LoD2 31,7 m, 49,6 m²; Mitte 0,5 m nach Westen, die Ostseite an der Innenkante der Ringmauer): 9 x 9 m, 32 m bis zur Zinnenoberkante, Buckelquader; Hocheingang 9 m über dem Hof auf der Hofseite (Zugang innen folgt in W9-3)",
+  "heightM": 32.0,
+  "entranceM": 9.0,
+  "entranceSide": "w"
  },
  "road": {
   "name": "Burgweg",
@@ -85,7 +94,19 @@
    [660.0, -145.0],
    [675.0, -131.0],
    [691.0, -120.0]
-  ]
+  ],
+  "kehre": {
+   "note": "W9-2: zwischen den Schenkeln der Kehre eine Berme statt der steilen Böschung; unten hält eine Mauer die Berme, oben trägt eine Mauer mit Brüstung den Weg",
+   "polygon": [
+    [668.0, -206.0],
+    [698.0, -201.6],
+    [698.0, -188.4],
+    [668.0, -181.0]
+   ],
+   "share": 0.35,
+   "fadeM": 4.0,
+   "parapetM": 0.6
+  }
  },
  "clearingM": 30.0,
  "forestM": 150.0,
@@ -104,5 +125,197 @@
   "roundM": 2.0,
   "fadeM": 3.0,
   "minRunM": 3.0
+ },
+ "castle": {
+  "note": "W9-2 Burg außen (burg.py, gebaut von streetworks): Ringmauer mit Wehrgang auf der Plateaukante (Mauerwerk wie die Stadtmauer, keine Flankentürme), Torhaus im Westen mit Fallgatter, Zwinger 6 m breit nach Osten mit Pforte, Bergfried, Palas im Norden, Wachstube, Gesindehaus, Küche und Kapelle im Süden; Banner mit dem Wappen (figuren); Rebzeilen im Weinberg; Wegpunkte des Wachgangs.",
+  "ring": [
+   [693.85, -139.15],
+   [748.0, -139.15],
+   [748.0, -100.85],
+   [693.85, -100.85]
+  ],
+  "gate": {
+   "key": "burgtor",
+   "name": "Burgtor",
+   "at": [693.85, -120.0]
+  },
+  "posterns": [
+   {
+    "key": "zwingerpforte",
+    "name": "Zwingerpforte",
+    "at": [748.0, -132.0]
+   }
+  ],
+  "zwinger": [
+   [
+    [748.5, -139.6],
+    [755.65, -139.6],
+    [755.65, -100.4],
+    [748.5, -100.4]
+   ]
+  ],
+  "ringWall": {
+   "note": "über cityWall (building_rules.json): Mauer 9 m über dem Hof, 2 m stark, Wehrgang 1,4 m; Torhaus 15 m",
+   "heightM": 9.0,
+   "thicknessM": 2.0,
+   "walkM": 1.4,
+   "parapetM": 0.6,
+   "parapetHighM": 1.1,
+   "missingMerlons": 0.03,
+   "smoothM": 6.0,
+   "chunkM": 30.0,
+   "tower": {
+    "everyM": 10000.0,
+    "bendDeg": 181.0
+   },
+   "gate": {
+    "alongM": 8.0,
+    "depthM": 8.0,
+    "heightM": 15.0,
+    "roofM": 4.5,
+    "passageW": 3.6,
+    "springH": 2.8,
+    "apexH": 4.8
+   },
+   "pforte": {
+    "w": 1.6,
+    "h": 2.4
+   },
+   "zwinger": {
+    "heightM": 4.5,
+    "thicknessM": 1.0
+   }
+  },
+  "portcullis": {
+   "name": "GATE_LEO_BURG_TOR",
+   "open": true,
+   "seconds": 3.0,
+   "insetM": 1.2,
+   "showM": 1.2
+  },
+  "halls": {
+   "palas": {
+    "rect": [701.0, -138.1, 733.0, -126.1],
+    "eaveM": 10.0,
+    "roofDeg": 45.0,
+    "court": "s",
+    "lowerM": 4.5,
+    "upper": "stone",
+    "doorU": 16.0,
+    "doorW": 1.6,
+    "windows": 5,
+    "twin": true,
+    "chimneyX": 727.0
+   },
+   "wachstube": {
+    "rect": [699.5, -109.9, 708.0, -101.9],
+    "eaveM": 6.2,
+    "roofDeg": 45.0,
+    "court": "n",
+    "lowerM": 3.2,
+    "upper": "timber",
+    "doorU": 2.5,
+    "windows": 2
+   },
+   "gesindehaus": {
+    "rect": [710.0, -109.9, 721.5, -101.9],
+    "eaveM": 6.2,
+    "roofDeg": 45.0,
+    "court": "n",
+    "lowerM": 3.2,
+    "upper": "timber",
+    "doorU": 6.0,
+    "windows": 3
+   },
+   "kueche": {
+    "rect": [724.0, -109.9, 732.0, -101.9],
+    "eaveM": 5.6,
+    "roofDeg": 45.0,
+    "court": "n",
+    "lowerM": 3.2,
+    "upper": "timber",
+    "doorU": 2.5,
+    "windows": 2,
+    "chimneyX": 729.5
+   },
+   "kapelle": {
+    "rect": [734.5, -108.6, 743.5, -102.4],
+    "eaveM": 6.5,
+    "roofDeg": 50.0,
+    "court": "n",
+    "lowerM": 6.5,
+    "upper": "stone",
+    "doorU": 2.0,
+    "doorW": 1.3,
+    "windows": 3,
+    "apseM": 2.4,
+    "turret": true
+   }
+  },
+  "banners": {
+   "note": "Textur von figuren (items/textures/heraldry/engelberg_banner.png, #536); Größe Breite x Länge in m, topM über dem Hof",
+   "standoffM": 0.4,
+   "sizes": {
+    "gross": [2.0, 4.0],
+    "klein": [1.2, 2.4]
+   },
+   "places": [
+    {
+     "size": "klein",
+     "at": [689.85, -120.0],
+     "facing": [-1.0, 0.0],
+     "topM": 11.5
+    },
+    {
+     "size": "gross",
+     "at": [738.0, -119.0],
+     "facing": [-1.0, 0.0],
+     "topM": 27.5
+    },
+    {
+     "size": "gross",
+     "at": [742.5, -114.5],
+     "facing": [0.0, 1.0],
+     "topM": 27.5
+    },
+    {
+     "size": "klein",
+     "at": [711.0, -126.1],
+     "facing": [0.0, 1.0],
+     "topM": 9.2
+    },
+    {
+     "size": "klein",
+     "at": [723.0, -126.1],
+     "facing": [0.0, 1.0],
+     "topM": 9.2
+    }
+   ]
+  },
+  "vines": {
+   "note": "Rebzeilen auf den Terrassen, parallel zu den Trockenmauern",
+   "firstM": 1.0,
+   "rowM": 1.6,
+   "clearM": 0.8,
+   "stockM": 1.1,
+   "levelTolM": 0.3,
+   "chunkM": 32.0
+  },
+  "patrol": {
+   "note": "Wegpunkte WP_BURG_PATROL_<RING|ZWINGER>_NN (Vertrag mit engine für die Wachgänge)",
+   "stepM": 8.0,
+   "zwinger": [
+    [752.1, -136.5],
+    [752.1, -103.5]
+   ]
+  },
+  "trimWays": {
+   "note": "die Wege über das Plateau (OSM w13872828, w22408136) enden vor der Burg bzw. am Burgweg",
+   "trimM": 6.0,
+   "roadM": 2.0,
+   "nearM": 40.0,
+   "joinM": 10.0,
+   "minPieceM": 15.0
+  }
  }
 }

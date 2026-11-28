@@ -396,6 +396,7 @@ def load_street_doc(work: Path, data_dir: Path | None) -> dict[str, Any]:
 
     castle = Engelberg.load(data_dir)  # W9: the castle road up the Engelberg
     if castle is not None:
+        streets = castle.trim_streets(streets)  # W9-2: the ways over the plateau end at the castle
         streets.append(castle.street())
     res = dict(doc, streets=streets, rural=stats, raw=doc.get("streets", []))
     _CACHE.clear()

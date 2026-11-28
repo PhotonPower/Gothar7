@@ -100,9 +100,60 @@ class Spec:
         }
 
     def clearing(self) -> BaseGeometry:
-        """Where no vegetation stands: round the plateau and along the road."""
+        """Where no vegetation stands: round the plateau, along the road and on the vineyard's
+        terraces (W9-2: vines, no trees)."""
         out = self.plateau.buffer(float(self.data.get("clearingM", 30.0)))
-        return unary_union([out, self.road_line.buffer(self.road_half + 2.0)])
+        parts = [out, self.road_line.buffer(self.road_half + 2.0)]
+        vy = self.vineyard()
+        if vy is not None:
+            parts.append(vy.buffer(float(self.data["vineyard"].get("fadeM", 3.0))))
+        return unary_union(parts)
+
+    @property
+    def castle(self) -> dict[str, Any] | None:
+        """W9-2: the castle on the plateau (``burg.py``), or None."""
+        c = self.data.get("castle")
+        return c if isinstance(c, dict) else None
+
+    def trim_streets(self, streets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The ways over the plateau cut back (W9-2): nothing within ``trimM`` of the plateau or
+        beside the castle road within ``nearM`` of that, pieces shorter than ``minPieceM``
+        dropped; a piece ending within ``joinM`` of the castle road joins it (the way leads on
+        through the gate into the court)."""
+        c = self.castle
+        if c is None or "trimWays" not in c:
+            return streets
+        t = c["trimWays"]
+        road = self.road_line
+        near = self.plateau.buffer(float(t["trimM"]) + float(t.get("nearM", 40.0)))
+        beside = road.buffer(self.road_half + float(t.get("roadM", 2.0))).intersection(near)
+        cut = unary_union([self.plateau.buffer(float(t["trimM"])), beside])
+        join, min_m = float(t.get("joinM", 10.0)), float(t.get("minPieceM", 15.0))
+        out: list[dict[str, Any]] = []
+        for s in streets:
+            pts = s.get("points") or []
+            if s.get("osmId") == "engelberg_road" or len(pts) < 2:
+                out.append(s)
+                continue
+            line = LineString(pts)
+            if not line.intersects(cut):
+                out.append(s)
+                continue
+            rest = line.difference(cut)
+            parts = [g for g in getattr(rest, "geoms", [rest]) if isinstance(g, LineString)]
+            parts = sorted((g for g in parts if g.length >= min_m), key=lambda g: -g.length)
+            for k, part in enumerate(parts):
+                coords = [(round(x, 3), round(z, 3)) for x, z in part.coords]
+                for end in (0, -1):
+                    q = Point(coords[end])
+                    if road.distance(q) <= join:
+                        j = road.interpolate(road.project(q)).coords[0]
+                        jp = (round(j[0], 3), round(j[1], 3))
+                        coords = [jp, *coords] if end == 0 else [*coords, jp]
+                osm = s.get("osmId", "")
+                out.append(dict(s, points=[list(c) for c in coords],
+                                osmId=osm if k == 0 else f"{osm}_{k}"))  # fmt: skip
+        return out
 
     def forest_near(self) -> BaseGeometry:
         """The summit forest planted near (trees) instead of as distant clumps."""
@@ -385,6 +436,140 @@ def _riser_walls(
     return walls
 
 
+def _ditch(
+    heights: np.ndarray,
+    grid: Grid,
+    plateau: Polygon,
+    level: float,
+    spec: dict[str, Any],
+    corridor: BaseGeometry,
+) -> dict[str, Any]:
+    """The ground round the plateau dug down (W9-2): at its edge at least ``dropM`` below the
+    plateau, back to the slope over ``widthM`` (where the slope lies lower anyway it stays); on
+    the ridge this is the neck ditch. Beside the road's ramp (``corridor``) the dig eases out
+    over ``roadFadeM``."""
+    drop, width = float(spec["dropM"]), float(spec["widthM"])
+    road_fade = float(spec.get("roadFadeM", 4.0))
+    rows, cols, xs, zs = _cells(grid, plateau.buffer(width))
+    pts = shapely.points(xs, zs)
+    d = shapely.distance(plateau, pts)
+    keep = (d > grid.cell * 0.5) & (d < width)
+    rows, cols, pts, d = rows[keep], cols[keep], pts[keep], d[keep]
+    t = np.clip(d / width, 0.0, 1.0)
+    t = t * t * (3 - 2 * t)
+    h = heights[rows, cols]
+    bottom = level - drop
+    dug = np.minimum(h, bottom + (h - bottom) * t)
+    wr = np.clip(shapely.distance(corridor, pts) / road_fade, 0.0, 1.0)
+    wr = wr * wr * (3 - 2 * wr)
+    new = h + (dug - h) * wr
+    heights[rows, cols] = new
+    return {
+        "cells": int((h - new > 0.01).sum()),
+        "maxM": round(float((h - new).max(initial=0.0)), 2),
+    }
+
+
+def _kehre(
+    heights: np.ndarray,
+    grid: Grid,
+    road: LineString,
+    profile: Sequence[tuple[float, float, float]],
+    half: float,
+    spec: dict[str, Any],
+    walls_spec: dict[str, Any],
+) -> tuple[list[Wall], dict[str, Any]]:
+    """Between the two legs of the hairpin (inside ``polygon``) the steep bank becomes a bench:
+    the lower leg's uphill edge gets a wall holding the bench (``share`` of the height between
+    the legs above the lower road), the upper leg's downhill edge a wall carrying the road (the
+    bench ``share`` below it, a parapet on top); the bench slopes gently between them and eases
+    into the slope at the polygon's other sides over ``fadeM``."""
+    poly = Polygon(spec["polygon"]).buffer(0)
+    share, fade = float(spec.get("share", 0.35)), float(spec.get("fadeM", 4.0))
+    thick = float(walls_spec.get("thicknessM", 1.0))
+    parapet = float(spec.get("parapetM", 0.6))
+    xyz = np.array(profile)
+    near = shapely.contains(poly.buffer(half + thick + 2.0), shapely.points(xyz[:, 0], xyz[:, 2]))
+    idx = np.nonzero(near)[0]
+    runs = [r for r in np.split(idx, np.nonzero(np.diff(idx) > 1)[0] + 1) if len(r) >= 3]
+    if len(runs) != 2:
+        raise EngelbergError(f"kehre: the polygon must hold two legs of the road ({len(runs)})")
+    legs = sorted(runs, key=lambda r: float(xyz[r, 1].mean()))
+    lines = [LineString([(xyz[i, 0], xyz[i, 2]) for i in r]) for r in legs]
+    ys = [xyz[r, 1] for r in legs]
+
+    def level_at(k: int, pts: np.ndarray) -> np.ndarray:
+        s = np.array([lines[k].project(q) for q in pts])
+        return np.interp(s, np.linspace(0.0, lines[k].length, len(ys[k])), ys[k])
+
+    zone = poly.difference(road.buffer(half + thick + 0.05))
+    rows, cols, xs, zs = _cells(grid, zone)
+    pts = shapely.points(xs, zs)
+    inside = shapely.contains(zone, pts)
+    rows, cols, pts = rows[inside], cols[inside], pts[inside]
+    da = shapely.distance(lines[0], pts) - half
+    db = shapely.distance(lines[1], pts) - half
+    ya, yb = level_at(0, pts), level_at(1, pts)
+    lift = share * np.maximum(yb - ya, 0.0)
+    t = np.clip(da / np.maximum(da + db, 1e-6), 0.0, 1.0)
+    target = (ya + lift) + t * ((yb - lift) - (ya + lift))
+    rim = poly.exterior.difference(road.buffer(half + thick + 1.0))
+    w = np.clip(shapely.distance(rim, pts) / fade, 0.0, 1.0)
+    w = w * w * (3 - 2 * w)
+    heights[rows, cols] += (target - heights[rows, cols]) * w
+    g = Grid(heights, grid.first_x, grid.first_z, grid.cell)
+    inner = poly.buffer(-1.0)
+    walls: list[Wall] = []
+    for k, (line, yy) in enumerate(zip(lines, ys, strict=True)):
+        other = lines[1 - k]
+        coords = list(line.coords)
+        samples: list[tuple[Pt, Pt, float, float] | None] = []
+        for i, (x, z) in enumerate(coords):
+            q, r = coords[min(i + 1, len(coords) - 1)], coords[max(i - 1, 0)]
+            dx, dz = q[0] - r[0], q[1] - r[1]
+            ln = math.hypot(dx, dz) or 1.0
+            nx, nz = -dz / ln, dx / ln
+            if other.distance(Point(x + nx, z + nz)) > other.distance(Point(x - nx, z - nz)):
+                nx, nz = -nx, -nz  # towards the other leg
+            if not inner.contains(Point(x + nx * (half + 2.0), z + nz * (half + 2.0))):
+                samples.append(None)
+                continue
+            if k == 0:  # lower leg: the face at the road's edge, the wall holds the bench
+                face = (x + nx * half, z + nz * half)
+                o = half + thick + 0.5
+                behind = g.height_at(x + nx * o, z + nz * o)
+                ok = behind - yy[i] > 0.4
+                samples.append((face, (nx, nz), yy[i] - FOUND_M, behind + 0.1) if ok else None)
+            else:  # upper leg: the face looks down onto the bench, the wall carries the road
+                face = (x + nx * (half + thick), z + nz * (half + thick))
+                below = g.height_at(face[0] + nx * 0.5, face[1] + nz * 0.5)
+                ok = yy[i] - below > 0.4
+                samples.append((face, (-nx, -nz), below - FOUND_M, yy[i] + parapet) if ok else None)
+        j = 0
+        while j < len(samples):
+            if samples[j] is None:
+                j += 1
+                continue
+            e = j
+            while e + 1 < len(samples) and samples[e + 1] is not None:
+                e += 1
+            if e - j >= 2:
+                wall = Wall(f"kehre_{k}_{len(walls)}", "high" if k == 0 else "low", "mortared")
+                run = [sm for sm in samples[j : e + 1] if sm is not None]
+                tops = np.array([sm[3] for sm in run])
+                pad = np.pad(tops, 2, mode="edge")  # an even crown over the bench's ripples
+                smooth = np.maximum(np.convolve(pad, np.ones(5) / 5, mode="valid"), tops - 0.15)
+                for sm, top in zip(run, smooth, strict=True):
+                    wall.points.append(sm[0])
+                    wall.outward.append(sm[1])
+                    wall.base.append(sm[2])
+                    wall.top.append(float(top))
+                walls.append(wall)
+            j = e + 1
+    length = sum(LineString(wl.points).length for wl in walls if len(wl.points) > 1)
+    return walls, {"cells": int((w > 0).sum()), "walls": len(walls), "wallM": round(length, 1)}
+
+
 def shape_terrain(grid: Grid, spec: Spec, walls_spec: dict[str, Any]) -> Result:
     """Vineyard terraces, the road and the plateau, in that order (the plateau last: it wins
     where the road meets it). ``walls_spec``: ``streetworks.json`` ``walls`` (thickness)."""
@@ -427,13 +612,22 @@ def shape_terrain(grid: Grid, spec: Spec, walls_spec: dict[str, Any]) -> Result:
         "toY": round(profile[-1][1], 2),
         "steepestDeg": round(steep, 1),
     }
+    kehre = d["road"].get("kehre")
+    if kehre:  # W9-2: the bank between the hairpin's legs as a bench held by two walls
+        walls, st = _kehre(heights, grid, road, profile, spec.road_half, kehre, walls_spec)
+        res.walls += walls
+        res.stats["kehre"] = st
     ground = Grid(heights.copy(), grid.first_x, grid.first_z, grid.cell)
     rows, cols, xs, zs = _cells(grid, plateau.buffer(grid.cell * 0.5))
     inside = shapely.contains(plateau.buffer(grid.cell * 0.5), shapely.points(xs, zs))
     heights[rows[inside], cols[inside]] = level
     gate = p.get("gate")
     gaps = [((float(gate[0]), float(gate[1])), float(p.get("gateHalfM", 3.0)))] if gate else []
-    res.walls += _edge_walls("plateau", plateau, level, ground, p, gaps)
+    if spec.castle is None:
+        res.walls += _edge_walls("plateau", plateau, level, ground, p, gaps)
+    if "ditch" in p:  # the castle's walls stand on the edge: the slope falls away below them
+        corridor = road.buffer(spec.road_half + 1.0)
+        res.stats["ditch"] = _ditch(heights, grid, plateau, level, p["ditch"], corridor)
     res.stats["plateau"] = {
         "y": level,
         "m2": round(plateau.area, 1),
@@ -466,7 +660,9 @@ def add_walls(plan_path: Path, walls: Sequence[Wall]) -> None:
         }
     )
     doc["walls"] = [
-        w for w in doc.get("walls", []) if not w["id"].startswith(("plateau_", "vineyard_"))
+        w
+        for w in doc.get("walls", [])
+        if not w["id"].startswith(("plateau_", "vineyard_", "kehre_"))
     ]
     doc["walls"] += [w.json() for w in walls]
     doc.setdefault("stats", {})["engelberg"] = len(walls)

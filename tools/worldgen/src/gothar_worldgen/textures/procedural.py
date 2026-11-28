@@ -10,8 +10,8 @@ of licences. A texture is a pair of images that tile seamlessly:
 Kinds (``KINDS``) and the metres one texture covers (``TILE_M``): plaster, plaster with dirt at the
 foot of the wall (``plaster_low``, tiles only along u), rubble stone, timber grain (along u), plain
 tiles (Biberschwanz), boards, the flat slabs of the street gutters, the castle's dressed stone
-(``ashlar``). Coordinates: u to the right,
-v up (row 0 of an image is the top).
+(``ashlar``), the rusticated blocks of the castle on the Engelberg (``bossage``). Coordinates:
+u to the right, v up (row 0 of an image is the top).
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ TILE_M = {  # metres covered by one texture (u, v)
     "bark": (1.0, 2.0),  # around the trunk, up it
     "slab": (0.5, 2.0),  # a gutter of flat slabs: across it (one slab wide), along it (W6)
     "ashlar": (2.0, 2.0),  # dressed stone blocks of the castle in courses (W7)
+    "bossage": (3.0, 3.0),  # Buckelquader of the Staufer castle on the Engelberg (W9)
     # the dungeon's floors and ceilings (W8, owner 2026-11-26: floor and ceiling unlike the walls)
     "flagstone": (3.0, 3.0),
     "flagstone_damp": (3.0, 3.0),
@@ -496,6 +497,54 @@ def ashlar(size: int, rng: np.random.Generator) -> Texture:
     return Texture("ashlar", _mean_one(rgb), height - height.min(), 2.5)
 
 
+def bossage(size: int, rng: np.random.Generator) -> Texture:
+    """Buckelquader of the Staufer castle on the Engelberg (W9): big blocks in courses of slightly
+    different height, each with a smooth drafted margin (Randschlag, about 4 cm) round a rough,
+    bulging boss; lime joints; the bosses weathered darker at their crowns' lower side."""
+    px_m = size / TILE_M["bossage"][0]
+    rows = _courses(rng, size, int(0.45 * px_m), int(0.62 * px_m))
+    rough = periodic_noise((size, size), rng, beta=1.2, low_cut=10.0)
+    lumps = periodic_noise((size, size), rng, beta=2.2, low_cut=4.0)
+    weather = periodic_noise((size, size), rng, beta=2.6)
+    wobble = periodic_noise((size, size), rng, beta=2.0, low_cut=6.0)
+    dist = np.full((size, size), 1e3)  # pixels to the nearest joint
+    bulge = np.zeros((size, size))  # 0 at the margin .. 1 in the middle of the boss
+    shade = np.ones((size, size))
+    warm = np.zeros((size, size))
+    margin, rise = 0.04 * px_m, 0.07 * px_m
+    y0 = 0
+    for h in rows:
+        widths = _courses(rng, size, int(0.8 * px_m), int(1.5 * px_m))
+        x0 = int(rng.integers(0, size))  # each course starts somewhere else (wraps)
+        ys = np.arange(y0, y0 + h)
+        ly = (ys - y0)[:, None].astype(float)
+        dy = np.minimum(ly, h - 1 - ly)
+        for w in widths:
+            cols = (x0 + np.arange(w)) % size
+            lx = np.arange(w)[None, :].astype(float)
+            dx = np.minimum(lx, w - 1 - lx)
+            sub = np.ix_(ys, cols)
+            d = np.minimum(dx, dy)
+            dist[sub] = d
+            # the boss: it rises steeply behind the margin over ``rise`` (a few centimetres)
+            bulge[sub] = np.clip((d - margin) / rise, 0.0, 1.0) ** 0.5
+            shade[sub] = rng.uniform(0.82, 1.08)
+            warm[sub] = rng.uniform(-0.01, 0.07)
+            x0 += w
+        y0 += h
+    edge = dist + 2.0 * (wobble - 0.5)
+    joint = np.clip(1.0 - (edge - 1.0) / 1.0, 0.0, 1.0)
+    boss = bulge * (0.75 + 0.5 * (lumps - 0.5))
+    val = shade * (0.98 + 0.28 * (rough - 0.5) + 0.12 * (lumps - 0.5))
+    val *= 0.86 + 0.14 * (1.0 - bulge) + 0.1 * boss  # margins smoother and a little lighter
+    val -= 0.28 * np.clip((weather - 0.45) / 0.35, 0.0, 1.0)  # weathered, darker patches
+    rgb = np.stack([val * (1 + warm), val * (1 + 0.3 * warm), val * (1 - warm)], axis=-1)
+    lime = np.array([0.6, 0.58, 0.52]) * (0.85 + 0.3 * rough[:, :, None])
+    rgb = rgb * (1 - joint[:, :, None]) + lime * joint[:, :, None]
+    height = (0.15 + 0.45 * bulge + 0.4 * bulge * lumps + 0.12 * rough) * (1 - joint)
+    return Texture("bossage", _mean_one(rgb), height - height.min(), 3.0)
+
+
 KINDS: dict[str, Callable[[int, np.random.Generator], Texture]] = {
     "plaster": plaster,
     "plaster_low": plaster_low,
@@ -507,6 +556,7 @@ KINDS: dict[str, Callable[[int, np.random.Generator], Texture]] = {
     "plaster_streak": plaster_streak,
     "slab": slab,
     "ashlar": ashlar,  # the castle's dressed stone (W7)
+    "bossage": bossage,  # Buckelquader of the castle on the Engelberg (W9)
 }
 
 

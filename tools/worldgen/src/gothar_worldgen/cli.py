@@ -651,6 +651,12 @@ def _build_waynet(
         add["edges"] = [*add.get("edges", []), *edges]
         first = pts[0]
         add["links"] = [*add.get("links", []), [first["name"], [first["pos"][0], first["pos"][2]]]]
+        from gothar_worldgen.burg import load_index as load_burg
+
+        burg = load_burg(folder / "generated" / "burg_index.json")
+        if burg is not None:  # W9-2: the wall walk, the stairs, the postern, the Zwinger
+            add["points"] = [*add["points"], *burg["waypoints"]["points"]]
+            add["edges"] = [*add["edges"], *burg["waypoints"]["edges"]]
         ann = dict(ann, add=add)
     gates = json.loads((data_dir / "city_wall.json").read_text(encoding="utf-8"))
     castle = folder / "handmade" / "schloss" / "schloss_built.json"
@@ -1474,16 +1480,45 @@ def _cmd_streetworks(args: argparse.Namespace, out: TextIO) -> int:
         entries = write_pieces(pieces, house_rules.color, folder / "generated" / "streetworks", vfs)
         stats["triangles"] = sum(e["triangles"] for e in entries)
         write_index(folder / "generated" / "streetworks_index.json", entries, stats)
+        castle = _build_burg(site.name, folder, data_dir, house_rules, grid, plan, out)
     except (StreetworksError, OSError, json.JSONDecodeError, KeyError, CourseError,
-            UsesError) as e:  # fmt: skip
+            UsesError, ValueError) as e:  # fmt: skip
         print(f"error: {e}", file=sys.stderr)
         return EXIT_ERROR
+    if castle is not None:
+        print(f"  {folder / 'generated' / 'burg_index.json'}", file=out)
     print(f"  steps: {stats['steps']} ({stats['stepsM']} m), {stats['gapSteps']} in wall gaps; "
           f"walls {stats['walls']}; gutters "
           f"{stats['gutterM']} m in {stats['gutterFiles']} files; {stats['triangles']} triangles",
           file=out)  # fmt: skip
     print(f"  {folder / 'generated' / 'streetworks_index.json'}", file=out)
     return EXIT_OK
+
+
+def _build_burg(site_name: str, folder: Path, data_dir: Path, house_rules: Any,  # noqa: ANN401
+                grid: Any, plan: dict[str, Any], out: TextIO) -> dict[str, Any] | None:  # noqa: ANN401  # fmt: skip
+    """W9-2: the castle on the Engelberg on the final heightmap into generated/burg (or the
+    old index removed when the data has no castle)."""
+    from gothar_worldgen.burg import build_castle, write_castle
+    from gothar_worldgen.burg import write_index as write_burg_index
+    from gothar_worldgen.engelberg import Spec as Engelberg
+
+    spec = Engelberg.load(data_dir)
+    index_path = folder / "generated" / "burg_index.json"
+    if spec is None or spec.castle is None:
+        index_path.unlink(missing_ok=True)
+        return None
+    vines = [w for w in plan.get("walls", []) if str(w.get("id", "")).startswith("vineyard_")]
+    built = build_castle(spec, house_rules, grid.height_at, vines)
+    index = write_castle(built, folder / "generated" / "burg", f"worlds/{site_name}/generated/burg")
+    write_burg_index(index_path, index)
+    st = index["stats"]
+    print(f"  burg: court y {st['level']}, {st['pieces']} pieces ({st['ringPieces']} wall chunks, "
+          f"{st['stairs']} stairs, {st['posterns']} postern), {st['banners']} banners, "
+          f"{st['vineRows']} vine rows {st['vineM']} m; triangles {st['triangles']} / "
+          f"{st['trianglesLod1']} / {st['trianglesLod2']}, {st['collision']} collision bodies, "
+          f"{st['waypoints']} waypoints", file=out)  # fmt: skip
+    return index
 
 
 def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
@@ -1519,11 +1554,15 @@ def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
         )
         works_path = folder / "generated" / "streetworks_index.json"
         works = json.loads(works_path.read_text("utf-8")) if works_path.is_file() else None
+        from gothar_worldgen.burg import load_index as load_burg
+
+        burg = load_burg(folder / "generated" / "burg_index.json")  # W9-2: the castle
         existing = load_world(folder / f"{name}.g7world")
         starts = DEFAULT_STARTS + load_starts(data_dir / "starts.json")
         known = frozenset(k for k in ids.ids if k.startswith("start:"))  # before the passes
         res = assemble(terrain_world, index, existing, ids, name, locked, ground, citywall,
-                       handmade, water, starts, streetworks=works, known_starts=known)  # fmt: skip
+                       handmade, water, starts, streetworks=works, known_starts=known,
+                       burg=burg)  # fmt: skip
         uses_path = data_dir / "uses.json"
         places = None
         rules_doc = json.loads((data_dir.parent / "building_rules.json").read_text("utf-8"))
@@ -1532,7 +1571,7 @@ def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
         if doors:
             res = assemble(terrain_world, index, existing, ids, name, locked, ground, citywall,
                            handmade, water, starts, doors,
-                           streetworks=works, known_starts=known)  # fmt: skip
+                           streetworks=works, known_starts=known, burg=burg)  # fmt: skip
         if uses_path.is_file():  # W7: mobs and routine places at the houses with a use
             street_doc = load_street_doc(paths.work, data_dir)
             castle = (folder / "handmade" / "schloss" / "schloss_built.json",
@@ -1541,7 +1580,7 @@ def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
                                              street_doc.get("streets", []), castle)  # fmt: skip
             res = assemble(terrain_world, index, existing, ids, name, locked, ground, citywall,
                            handmade, water, starts, [*doors, *mobs],
-                           streetworks=works, known_starts=known)  # fmt: skip
+                           streetworks=works, known_starts=known, burg=burg)  # fmt: skip
             from gothar_worldgen.uses.zones import with_room_zones
 
             outdoor_path = data_dir / "outdoor.json"
@@ -1552,7 +1591,8 @@ def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
                                         paths.work)  # fmt: skip
                 res = assemble(terrain_world, index, existing, ids, name, locked, ground,
                                citywall, handmade, water, starts, [*doors, *mobs],
-                               outdoor.vobs, streetworks=works, known_starts=known)  # fmt: skip
+                               outdoor.vobs, streetworks=works, known_starts=known,
+                               burg=burg)  # fmt: skip
                 target = folder / "generated" / "outdoor.json"
                 target.write_text(json.dumps(outdoor.json(), indent=1) + "\n", "utf-8")
                 print(f"  outdoor: {len(outdoor.vobs)} vobs "
@@ -1701,6 +1741,13 @@ def _cmd_export_terrain(args: argparse.Namespace, out: TextIO) -> int:
                   f"{st['road']['toY']}, steepest {st['road']['steepestDeg']} deg; plateau "
                   f"y {st['plateau']['y']}, {st['plateau']['m2']} m2, "
                   f"{st['plateau']['walls']} walls", file=out)  # fmt: skip
+            if "kehre" in st:  # W9-2
+                k = st["kehre"]
+                print(f"  engelberg: hairpin bench {k['cells']} cells, {k['walls']} walls "
+                      f"{k['wallM']} m", file=out)  # fmt: skip
+            if "ditch" in st:
+                print(f"  engelberg: ground round the plateau dug, {st['ditch']['cells']} cells, "
+                      f"up to {st['ditch']['maxM']} m", file=out)  # fmt: skip
         ways_doc = data_dir / "ways.json"
         if ways_doc.is_file():  # E5: steep stretches of ways limited, leaving the DGM there
             street_doc = load_street_doc(paths.work, data_dir)

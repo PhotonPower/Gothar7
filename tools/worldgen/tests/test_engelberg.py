@@ -241,3 +241,70 @@ def test_clearing_and_forest_round_the_plateau(tmp_path: Path):
     assert clearing.contains(Point(60, 80))  # along the road
     assert near.contains(Point(175, 145)) and not near.contains(Point(175, 155))
     assert isinstance(spec.plateau, Polygon)
+
+
+# --- W9-2: ditch, hairpin bench, trimmed ways, vineyard clearing ---------------------------
+
+
+def test_ditch_round_the_plateau_spares_the_road(tmp_path: Path):
+    plateau = dict(spec_doc()["plateau"], ditch={"dropM": 2.0, "widthM": 8.0, "roadFadeM": 3.0})
+    spec = write_spec(tmp_path, spec_doc(plateau=plateau, castle={"ring": []}))
+    res = shape_terrain(hill(), spec, WALLS)
+    level = res.stats["plateau"]["y"]
+    assert not [w for w in res.walls if w.key.startswith("plateau")]  # the castle walls stand
+    assert res.stats["ditch"]["cells"] > 100
+    # beside the plateau (away from the road) the ground lies at least near dropM below it
+    assert res.grid.height_at(175.0, 88.0) < level - 1.5
+    assert res.grid.height_at(192.0, 100.0) < level - 1.5  # also where the slope rose (the ridge)
+    # 8 m out the slope is back
+    assert res.grid.height_at(175.0, 80.0) == pytest.approx(hill().height_at(175.0, 80.0), abs=0.3)
+    # the road's ramp keeps its ground at the gate
+    assert res.grid.height_at(157.0, 100.0) > level - 0.6
+
+
+def test_hairpin_bench_between_the_legs(tmp_path: Path):
+    # a hairpin on the slope rising to the east: up along z = 60, back west along z = 76
+    road = dict(
+        spec_doc()["road"],
+        points=[[20, 60], [100, 60], [108, 68], [100, 76], [60, 76], [60, 100], [158, 100]],
+        maxDeg=10.0,
+        kehre={"polygon": [[50, 61], [98, 61], [98, 75], [50, 75]], "share": 0.35},
+    )
+    spec = write_spec(tmp_path, spec_doc(road=road))
+    res = shape_terrain(hill(), spec, WALLS)
+    st = res.stats["kehre"]
+    walls = [w for w in res.walls if w.key.startswith("kehre")]
+    assert st["walls"] == len(walls) >= 2
+    assert {w.side for w in walls} == {"high", "low"}
+    # the bench between the walls: gentler than the bank was (0.2 per metre plus the road's lift)
+    for x in (70.0, 85.0):
+        a, b = res.grid.height_at(x, 65.5), res.grid.height_at(x, 71.0)
+        assert abs(b - a) / 5.5 < 0.25
+
+
+def test_way_trimming_ends_ways_before_the_castle(tmp_path: Path):
+    castle = {"trimWays": {"trimM": 4.0, "roadM": 1.0, "joinM": 8.0, "minPieceM": 10.0}}
+    spec = write_spec(tmp_path, spec_doc(castle=castle))
+    streets = [
+        {"osmId": "w1", "highway": "path", "points": [[175, 60], [175, 140]]},  # over the plateau
+        {"osmId": "w2", "highway": "path", "points": [[175, 112], [175, 120]]},  # a short stub
+        {"osmId": "w3", "highway": "path", "points": [[10, 10], [40, 10]]},  # far away
+        spec.street(),
+    ]
+    out = spec.trim_streets(streets)
+    ids = [s["osmId"] for s in out]
+    assert ids.count("w3") == 1 and "engelberg_road" in ids and "w2" not in ids
+    pieces = [s for s in out if s["osmId"].startswith("w1")]
+    assert len(pieces) == 2 and {s["osmId"] for s in pieces} == {"w1", "w1_1"}
+    plateau = spec.plateau.buffer(3.9)
+    for s in pieces:
+        assert not LineString(s["points"]).intersects(plateau)
+    plain = write_spec(tmp_path, spec_doc())
+    assert plain.trim_streets(streets) == streets
+
+
+def test_the_vineyard_is_cleared_of_trees(tmp_path: Path):
+    vy = {"polygon": [[30, 130], [110, 130], [110, 180], [30, 180]], "riseM": 1.5, "fadeM": 2.0}
+    spec = write_spec(tmp_path, spec_doc(vineyard=vy))
+    assert spec.clearing().contains(Point(70, 155)) and spec.clearing().contains(Point(29, 155))
+    assert not spec.clearing().contains(Point(20, 155))
