@@ -379,7 +379,8 @@ def load_street_doc(work: Path, data_dir: Path | None) -> dict[str, Any]:
     wall = data_dir / "city_wall.json"
     repo = data_dir.resolve().parents[3]
     index = repo / "assets/source/worlds" / data_dir.name / "generated/buildings_index.json"
-    inputs = (path, data_dir / RULES_FILE, wall, index, data_dir / "starts.json")
+    inputs = (path, data_dir / RULES_FILE, wall, index, data_dir / "starts.json",
+              data_dir / "engelberg.json")  # fmt: skip
     stamp = tuple(f.stat().st_mtime if f.is_file() else 0.0 for f in inputs)
     key = (str(path), str(data_dir), *stamp)
     if key in _CACHE:
@@ -391,6 +392,11 @@ def load_street_doc(work: Path, data_dir: Path | None) -> dict[str, Any]:
     towers = [g.at for g in course.gates if g.kind == "tower"]
     targets = _targets(data_dir, course.gates, index)
     streets, stats = rural_streets(doc.get("streets", []), course.ring, towers, spec, targets)
+    from gothar_worldgen.engelberg import Spec as Engelberg
+
+    castle = Engelberg.load(data_dir)  # W9: the castle road up the Engelberg
+    if castle is not None:
+        streets.append(castle.street())
     res = dict(doc, streets=streets, rural=stats, raw=doc.get("streets", []))
     _CACHE.clear()
     _CACHE[key] = res

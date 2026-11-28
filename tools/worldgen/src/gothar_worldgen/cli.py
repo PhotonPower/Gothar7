@@ -394,6 +394,7 @@ def _export_splat(
         docs["features"].get("features", []),
         core,
         gardens,
+        _clearings(data_dir),
     )
     weights = composite(masks, (grid.height, grid.width))
     block = write_splat(
@@ -417,6 +418,17 @@ def _export_splat(
     write_grass_mask(mask, folder / "generated" / f"{name}_grass_mask.png")
     print(f"  grass mask: mean {mask.mean():.0%}, none on {(mask < 0.05).mean():.0%}", file=out)
     return block
+
+
+def _clearings(data_dir: Path | None) -> list[list[list[float]]]:
+    """W9: the castle's clearing round its plateau (``engelberg.json``) as rings."""
+    from gothar_worldgen.engelberg import Spec as Engelberg
+
+    castle = Engelberg.load(data_dir) if data_dir is not None else None
+    if castle is None:
+        return []
+    ring = castle.plateau.buffer(float(castle.data.get("clearingM", 30.0))).exterior
+    return [[list(c) for c in ring.coords]]
 
 
 def _site_dirs(args: argparse.Namespace, site_name: str) -> tuple[Path, Path]:
@@ -628,6 +640,18 @@ def _build_waynet(
     bodies = load_bodies(world, assets, grid, ch)
     ann_path = data_dir / "waynet.json"
     ann = json.loads(ann_path.read_text(encoding="utf-8")) if ann_path.is_file() else {}
+    from gothar_worldgen.engelberg import Spec as Engelberg
+    from gothar_worldgen.engelberg import waypoints
+
+    castle = Engelberg.load(data_dir)
+    if castle is not None:  # W9: the castle road's points, tied to the town at its start
+        pts, edges = waypoints(castle, grid.height_at)
+        add = dict(ann.get("add", {}))
+        add["points"] = [*add.get("points", []), *pts]
+        add["edges"] = [*add.get("edges", []), *edges]
+        first = pts[0]
+        add["links"] = [*add.get("links", []), [first["name"], [first["pos"][0], first["pos"][2]]]]
+        ann = dict(ann, add=add)
     gates = json.loads((data_dir / "city_wall.json").read_text(encoding="utf-8"))
     castle = folder / "handmade" / "schloss" / "schloss_built.json"
     posterns = [(float(g["at"][0]), float(g["at"][1])) for g in gates.get("gates", [])
@@ -1250,6 +1274,11 @@ def _plan_outdoor(
         from gothar_worldgen.vegetation_place import VegRules
 
         veg = VegRules.load(veg_path)
+        from gothar_worldgen.engelberg import Spec as Engelberg
+
+        castle = Engelberg.load(data_dir)
+        if castle is not None:  # W9: the castle's clearing in its summit forest
+            veg = VegRules(veg.data, castle.clearing(), castle.forest_near())
     return plan_outdoor(rules, site, veg)
 
 
@@ -1651,6 +1680,27 @@ def _cmd_export_terrain(args: argparse.Namespace, out: TextIO) -> int:
         if handmade_pads:  # level ground under hand-made objects (garden terraces, buildings)
             grid, padded = apply_pads(grid, handmade_pads)
             print(f"  pads: {len(handmade_pads)} level areas, {padded} cells", file=out)
+        from gothar_worldgen.engelberg import Spec as Engelberg
+
+        castle = Engelberg.load(data_dir)  # W9: vineyard terraces, castle road and plateau
+        castle_walls: list[Any] = []
+        if castle is not None:
+            from gothar_worldgen.engelberg import shape_terrain
+
+            works_path = data_dir / "streetworks.json"
+            walls_spec = (json.loads(works_path.read_text(encoding="utf-8")).get("walls", {})
+                          if works_path.is_file() else {})  # fmt: skip
+            shaped = shape_terrain(grid, castle, walls_spec)
+            grid, castle_walls = shaped.grid, shaped.walls
+            st = shaped.stats
+            vy = st.get("vineyard")
+            if vy:
+                print(f"  engelberg: vineyard {vy['treads']} treads {vy['riseM']} m apart, "
+                      f"{vy['walls']} dry stone walls, {vy['wallM']} m", file=out)  # fmt: skip
+            print(f"  engelberg: castle road {st['road']['m']} m, y {st['road']['fromY']} .. "
+                  f"{st['road']['toY']}, steepest {st['road']['steepestDeg']} deg; plateau "
+                  f"y {st['plateau']['y']}, {st['plateau']['m2']} m2, "
+                  f"{st['plateau']['walls']} walls", file=out)  # fmt: skip
         ways_doc = data_dir / "ways.json"
         if ways_doc.is_file():  # E5: steep stretches of ways limited, leaving the DGM there
             street_doc = load_street_doc(paths.work, data_dir)
@@ -1679,6 +1729,10 @@ def _cmd_export_terrain(args: argparse.Namespace, out: TextIO) -> int:
                                         handmade_pads, half, out)  # fmt: skip
             if handmade_pads:
                 grid, _ = apply_pads(grid, handmade_pads)
+        if castle is not None:  # beside the old town's retaining walls: streetworks builds them
+            from gothar_worldgen.engelberg import add_walls
+
+            add_walls(folder / "generated" / "retaining_walls.json", castle_walls)
         splat = None
         if not args.no_splat:
             gardens = splat_areas(load_handmade(data_dir / "handmade.json"))

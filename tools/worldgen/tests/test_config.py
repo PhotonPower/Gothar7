@@ -7,6 +7,7 @@ from gothar_worldgen.config import (
     DATA_ROOT_ENV,
     ConfigError,
     DataPaths,
+    Extent,
     default_config_dir,
     load_local,
     load_site,
@@ -30,7 +31,7 @@ def test_load_valid_site(config_dir: Path):
     assert site.origin.easting == 500933.0
     assert site.origin.height_reference == "marktplatz"
     assert site.core_half_extent_m == 350
-    assert site.surroundings_half_extent_m == 1000
+    assert site.surroundings == Extent(-1000, -1000, 1000, 1000)
     assert site.game_scale.alley_widen_factor == 1.0
     assert site.bbox("core").width == 700
     assert site.bbox().width == 2000
@@ -40,6 +41,41 @@ def test_shipped_leonberg_config_is_valid():
     site = load_site("leonberg")
     assert site.crs == "EPSG:25832"
     assert site.bbox("core").contains(site.origin.easting, site.origin.northing)
+
+
+BOUNDS = ("min_x_m = -1000", "max_x_m = 1500", "min_z_m = -800", "max_z_m = 1000")
+
+
+def test_surroundings_bounds_per_side(config_dir: Path):
+    _write_site(config_dir, SITE_TOML.replace("half_extent_m = 1000", "\n".join(BOUNDS)))
+    site = load_site("testsite", config_dir)
+    assert site.surroundings == Extent(-1000, -800, 1500, 1000)
+    b = site.bbox()
+    # x east, z south: the box reaches 1500 m east and 800 m north of the origin
+    assert (b.min_e, b.max_e) == (500933.0 - 1000, 500933.0 + 1500)
+    assert (b.min_n, b.max_n) == (5405056.0 - 1000, 5405056.0 + 800)
+
+
+def test_shipped_leonberg_reaches_the_engelberg():
+    site = load_site("leonberg")
+    assert site.surroundings.max_x == 1500  # W9: the Engelberg summit at x +693 with room east
+    assert site.bbox().width == 2500
+
+
+@pytest.mark.parametrize(
+    ("bounds", "message"),
+    [
+        (BOUNDS[:3], "missing key 'max_z_m'"),
+        (("half_extent_m = 1000", "max_x_m = 1500"), "not both"),
+        (("min_x_m = 10",) + BOUNDS[1:], "enclose the origin"),
+        (("min_x_m = -100",) + BOUNDS[1:], "smaller"),
+        ((), "missing key 'half_extent_m'"),
+    ],
+)
+def test_invalid_surroundings_bounds(config_dir: Path, bounds: tuple[str, ...], message: str):
+    _write_site(config_dir, SITE_TOML.replace("half_extent_m = 1000", "\n".join(bounds)))
+    with pytest.raises(ConfigError, match=message):
+        load_site("testsite", config_dir)
 
 
 def test_missing_site_file(config_dir: Path):

@@ -68,7 +68,9 @@ features.json                    Mauern, Gewässer, Bäume, Brunnen …
 
 **Heightmap** (umgesetzt, Modul `geo/terrain.py`):
 - Ein Sample pro DGM1-Rasterzelle, ohne Neuabtastung. Die Samples liegen auf den Zellmitten des DGM1
-  (Koordinaten `…,5`) und decken das Gebiet `surroundings` ab, bei ±1000 m also 2000 × 2000 Samples.
+  (Koordinaten `…,5`) und decken das Gebiet `surroundings` ab, bei Leonberg (x −1000 … +1500, z ±1000 m,
+  W9) also 2500 × 2000 Samples. Das Umland ist in `leonberg.toml` entweder `half_extent_m` (Quadrat) oder
+  `min_x_m`/`max_x_m`/`min_z_m`/`max_z_m` (Meter vom Ursprung, x Ost, z Süd).
 - `uint16`, zeilenweise. **Zeile 0 = Norden (−Z), Spalte 0 = Westen (−X).** `terrain.r16` ist Little-Endian
   ohne Header, `terrain.png` ist dieselbe Karte als 16-Bit-Graustufen-PNG.
 - Höhe: `y = minY + wert / 65535 · (maxY − minY)` in lokalen Metern über der Ursprungshöhe
@@ -275,10 +277,11 @@ Umgesetzt in `facade/overrides.py` (lesen, prüfen, schreiben):
     sauber bleiben. Eine vorhandene Datei behält Vobs, `nextVobId` und weitere Schlüssel; nur der `terrain`-Block
     wird ersetzt.
   - `assets/source/worlds/<ort>/generated/<name>.r16`: **nicht versioniert**, über
-    `assets/source/worlds/.gitignore` mit dem Muster `*/generated/`. Bei Leonberg (2000 × 2000) sind das 8 MB.
+    `assets/source/worlds/.gitignore` mit dem Muster `*/generated/`. Bei Leonberg (2500 × 2000) sind das 10 MB.
     Der Dev-Build mountet `assets/source` ohnehin, und `g7-cook` kopiert `.r16` unverändert.
   - Ein frischer Checkout hat die Heightmap erst nach `import` und `export-terrain`, beides braucht DATA_ROOT.
-- **Leonberg:** 2000 × 2000 Samples zu 1 m, x und z jeweils −999,5 … 999,5, Höhen −50,991 … 94,85 m,
+- **Leonberg:** 2500 × 2000 Samples zu 1 m, x −999,5 … 1499,5, z −999,5 … 999,5 (seit W9; vorher 2000 × 2000),
+  Höhen −50,991 … 94,85 m,
   Auflösung 2,23 mm.
 - **Splatmap (W2 Teil 2, `export/splat.py`):** `export-terrain` schreibt zusätzlich den `splat`-Block
   (abschalten mit `--no-splat`). Das ist eine Grundbelegung als Ausgangspunkt für die Mal-Pinsel im Editor.
@@ -1475,7 +1478,8 @@ Weitere Regeln:
 ## 9. Offene Fragen
 
 - ~~Genaue Gebietsgrenze (Kern + Umland) und Ursprungspunkt.~~ Festgelegt 2026-10-02: Ursprung Marktbrunnen,
-  Kern ±350 m (umfasst Altstadt und Schloss), Umland ±1000 m (`leonberg.toml`).
+  Kern ±350 m (umfasst Altstadt und Schloss), Umland ±1000 m (`leonberg.toml`); seit W9 (2026-11-28) reicht
+  das Umland nach Osten bis x = +1500 (Engelberg mit Burg, `engelberg-burg.md`).
 - Maßstabsfaktoren nach dem Klötzchen-Test.
 - Welche realen Bauten bleiben erkennbar (Schloss, Kirche, Marktplatz-Ensemble)?
 - Rolle des Ortes in der Geschichte (Lager einer Fraktion? Handelsstadt?) → `docs/design/world.md`.

@@ -108,6 +108,20 @@
       "z": -150.0,
       "yawDeg": -146.5,
       "note": "innen am Unteren Tor, Blick in die Stadt: Ankunft in Leonberg (Kapitel 2, Weltwechsel vom Testlager; Koordinator 2026-11-01)"
+    },
+    {
+      "name": "START_LEO_BURGPLATEAU",
+      "x": 712.0,
+      "z": -120.0,
+      "yawDeg": 90.0,
+      "note": "auf dem Burgplateau des Engelbergs, Blick nach Westen über die Stadt (W9)"
+    },
+    {
+      "name": "START_LEO_BURGWEG",
+      "x": 100.0,
+      "z": 50.5,
+      "yawDeg": -45.0,
+      "note": "vor dem Oberen Tor am Fuß des Burgwegs, Blick zum Engelberg (W9)"
     }
   ]
 }
