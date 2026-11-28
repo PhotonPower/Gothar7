@@ -135,6 +135,9 @@ DERIVE_KEYS = {
     "panel",
     "bib",
     "tabard",
+    "front",
+    "hem",
+    "brooch",
     "image",
     "pouch",
     "rim_smooth",
@@ -175,6 +178,9 @@ class Derive:
     bib: float = 0.0  # with panel: this wide above the waist (spine_01), a bib apron; 0 = none
     tabard: float = 0.0  # with panel: front and back panel joined over the shoulders, neck
     # opening of this half width (metres); 0 = a front panel only
+    front: float = 0.0  # with tabard: front panel only this far below the shoulders (cloak)
+    hem: float = 0.0  # with tabard: back panel this wide at the hem (cloak); 0 = as the body
+    brooch: float = 0.0  # with tabard: radius of a round clasp at the front middle
     image: str | None = None  # own colour image textures/cloth/<image>.png in the repository
     # (written by another command, e.g. heraldry), used as is instead of `texture`
     pouch: tuple[float, float, float] | None = None  # own pouch at the belt: width, height, depth
@@ -532,6 +538,8 @@ def _parse_derive(raw: object) -> tuple[Derive, ...]:
             raise HumanError(f"{where}: bib needs panel")
         if d.get("tabard") and (not d.get("panel") or d.get("bib")):
             raise HumanError(f"{where}: tabard needs panel (and no bib)")
+        if any(d.get(k) for k in ("front", "hem", "brooch")) and not d.get("tabard"):
+            raise HumanError(f"{where}: front, hem and brooch need tabard")
         image = d.get("image")
         if image is not None and (
             not isinstance(image, str) or not _NAME.match(image) or "texture" in d
@@ -601,6 +609,9 @@ def _parse_derive(raw: object) -> tuple[Derive, ...]:
                 panel=_number(d, "panel", where, 0.0, 1.0, 0.0),
                 bib=_number(d, "bib", where, 0.0, 0.6, 0.0),
                 tabard=_number(d, "tabard", where, 0.0, 0.15, 0.0),
+                front=_number(d, "front", where, 0.0, 0.6, 0.0),
+                hem=_number(d, "hem", where, 0.0, 1.5, 0.0),
+                brooch=_number(d, "brooch", where, 0.0, 0.05, 0.0),
                 image=image,
                 pouch=(float(pouch[0]), float(pouch[1]), float(pouch[2])) if pouch else None,
                 rim_smooth=int(_number(d, "rim_smooth", where, 0, 50, 0)),

@@ -594,7 +594,16 @@ def _derive(
     if d.dome:
         _dome(obj, heads)
     if d.panel and d.band is not None and d.band_at is not None and d.tabard:
-        _tabard(obj, d.panel, *_band_heights(d, joints), float(joints["spine_01"][2]), d.tabard)
+        _tabard(
+            obj,
+            d.panel,
+            *_band_heights(d, joints),
+            float(joints["spine_01"][2]),
+            d.tabard,
+            front=d.front,
+            hem=d.hem,
+            brooch=d.brooch,
+        )
     elif d.panel and d.band is not None and d.band_at is not None:
         waist = float(joints["spine_01"][2]) if d.bib else None
         _panel(obj, d.panel, *_band_heights(d, joints), bib=d.bib, waist=waist)
@@ -824,7 +833,15 @@ TABARD_RIDGE = 0.08  # metres above the top row within which the shoulder seam f
 
 
 def _tabard(
-    obj: bpy.types.Object, width: float, low: float, high: float, waist: float, neck: float
+    obj: bpy.types.Object,
+    width: float,
+    low: float,
+    high: float,
+    waist: float,
+    neck: float,
+    front: float = 0.0,
+    hem: float = 0.0,
+    brooch: float = 0.0,
 ) -> None:
     """Own geometry: a tabard (sleeveless surcoat) - a front and a back panel between the
     heights `low` and `high`, joined over the shoulders, with a neck opening of half width `neck`.
@@ -833,7 +850,12 @@ def _tabard(
     so the panels stay as wide as the chest. Texture: absolute x (u = 0.5 + x / panel width, the
     back mirrored, so both show the same picture the right way round), v from the hem (0) to the
     top row (`TABARD_TOP_V`); the shoulder seams above. Every vertex takes the bone weights of the
-    nearest skin vertex."""
+    nearest skin vertex.
+
+    A cloak uses the same build: `front` > 0 keeps only that much of the front panel below the
+    shoulders (a collar over the chest, open below), `hem` widens the back panel below the waist to
+    this full width at the hem, and `brooch` adds a round clasp of this radius at the front middle
+    (its texture: the gold spot in the image corner, u < 0.05 and v > 0.955)."""
     co = _coords(obj)
     mesh = obj.data
     groups = {g.index: g.name for g in obj.vertex_groups}
@@ -854,6 +876,9 @@ def _tabard(
     widest = int(np.argmax(half[: rows // 2]))
     below = (np.arange(rows) > widest) & (zs < waist)
     half = np.where(below, np.maximum(half, half[widest] * (1.0 - PANEL_TAPER)), half)
+    if hem:  # a cloak: wider towards the hem
+        t = np.clip((waist - zs) / (waist - low), 0.0, 1.0)
+        half = np.where(zs < waist, half + (hem / 2 - half) * t, half)
     across = np.linspace(-1.0, 1.0, cols)
     xs = half[:, None] * across[None, :]
     drape = np.clip((waist - zs) / (waist - low), 0.0, 1.0)[:, None]  # 0 above the waist
@@ -922,9 +947,10 @@ def _tabard(
     grids = {}
     for s in sides:
         pts = np.stack([xs, sides[s], zgrid[s]], axis=-1)
-        grids[s] = (pts, [[vert(pts[r, c]) for c in range(cols)] for r in range(rows)])
+        n = rows if s > 0 or not front else max(2, int((zs >= high - front).sum()))
+        grids[s] = (pts, [[vert(pts[r, c]) for c in range(cols)] for r in range(n)])
     for s, (pts, g) in grids.items():
-        for r in range(rows - 1):
+        for r in range(len(g) - 1):
             for c in range(cols - 1):
                 cells = ((r, c), (r + 1, c), (r + 1, c + 1), (r, c + 1))
                 f = bm.faces.new([g[rr][cc] for rr, cc in cells])
@@ -954,6 +980,22 @@ def _tabard(
             a, b = tex(pts[0, c], s), tex(pts[0, c + 1], s)
             for loop, t in zip(f.loops, (a, b, (b[0], 1.0), (a[0], 1.0)), strict=True):
                 loop[uv].uv = t
+    if brooch:  # a round clasp at the front middle, standing out a little
+        pts, g = grids[-1.0]
+        r = len(g) - 1
+        mid = (pts[0, cols // 2 - 1] + pts[0, cols // 2]) / 2
+        low_mid = (pts[r, cols // 2 - 1] + pts[r, cols // 2]) / 2
+        at = (mid + low_mid) / 2 + np.array([0.0, -0.012, 0.0])
+        ring = [
+            vert(at + np.array([brooch * np.cos(a), 0.0, brooch * np.sin(a)]))
+            for a in np.linspace(0.0, 2 * np.pi, 8, endpoint=False)
+        ]
+        hub = vert(at + np.array([0.0, -0.006, 0.0]))
+        for i in range(8):
+            f = bm.faces.new([hub, ring[i], ring[(i + 1) % 8]])
+            f.smooth = True
+            for loop in f.loops:
+                loop[uv].uv = (0.025, 0.978)
     centre = np.array([0.0, float(co[:, 1].mean()), (high + low) / 2])
     for f in bm.faces:  # every face points away from the body (front, back, up on the seams)
         out = np.array(f.calc_center_median()) - centre

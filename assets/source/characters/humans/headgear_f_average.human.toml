@@ -18,6 +18,7 @@ iron_cap = 800
 nasal_helmet = 800
 kettle_helm = 900
 coif = 1200
+veil = 1200
 
 [hides]
 hood = ["hair"]
@@ -26,6 +27,7 @@ iron_cap = ["hair"]
 nasal_helmet = ["hair"]
 kettle_helm = ["hair"]
 coif = ["hair"]
+veil = ["hair"]
 
 [derive.hood]
 heads = "head_f_*"
@@ -89,3 +91,11 @@ cut = ["spine", "clavicle", "upperarm"]
 offset = -0.004
 texture = "gothar/ambientcg/Fabric066/Fabric066_1K-JPG_Color.jpg"
 uv_scale = 4.0
+
+[derive.veil]  # lady of the Engelberg castle (2026-11-28): the coif's shape in bright linen (own
+# image textures/cloth/veil_engelberg.png from gothar-chargen heraldry; the neutral kit cloth greys)
+heads = "head_f_*"
+from = "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
+cut = ["spine", "clavicle", "upperarm"]
+offset = -0.004
+image = "veil_engelberg"

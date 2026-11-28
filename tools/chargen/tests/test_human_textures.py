@@ -682,6 +682,40 @@ def test_invalid_tabard(change, message):
         parse_human(_garb_kit({"derive": {"tabard": piece}}), "garb_x")
 
 
+def test_cloak_derive():
+    """The lord's cloak (2026-11-28): a tabard build with a short front, a wide hem, a brooch."""
+    piece = {**APRON, "tabard": 0.09, "front": 0.13, "hem": 0.8, "brooch": 0.025}
+    (d,) = parse_human(_garb_kit({"derive": {"cloak": piece}}), "garb_x").derive
+    assert (d.front, d.hem, d.brooch) == (0.13, 0.8, 0.025)
+    for key, value in (("front", 0.13), ("hem", 0.8), ("brooch", 0.02)):
+        with pytest.raises(HumanError, match="need tabard"):
+            parse_human(_garb_kit({"derive": {"cloak": {**APRON, key: value}}}), "garb_x")
+    with pytest.raises(HumanError, match="brooch"):
+        parse_human(_garb_kit({"derive": {"cloak": {**piece, "brooch": 0.2}}}), "garb_x")
+
+
+def test_cloak_parts_use_the_heraldry_image():
+    for kit in (
+        "garb_m_thin",
+        "garb_m_average",
+        "garb_m_heavy",
+        "garb_f_thin",
+        "garb_f_average",
+        "garb_f_heavy",
+    ):
+        g = Gltf.load(CHARACTERS / "parts" / kit / "cloak.glb")
+        uris = [i["uri"] for i in g.doc["images"]]
+        assert uris == ["../../textures/cloth/cloak_engelberg.png"], (kit, uris)
+
+
+def test_veil_parts_use_the_heraldry_image():
+    """The lady's veil: the coif's shape with the bright repo image (image on an mhclo derive)."""
+    for kit in ("headgear_f_thin", "headgear_f_average", "headgear_f_heavy"):
+        g = Gltf.load(CHARACTERS / "parts" / kit / "veil.glb")
+        uris = [i["uri"] for i in g.doc["images"]]
+        assert uris == ["../../textures/cloth/veil_engelberg.png"], (kit, uris)
+
+
 def test_tabard_part_uses_the_heraldry_image():
     """The built tabards reference textures/cloth/tabard_engelberg.png as written by heraldry."""
     for st in ("thin", "average", "heavy"):

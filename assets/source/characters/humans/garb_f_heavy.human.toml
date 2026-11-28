@@ -20,6 +20,7 @@ clothes = [
 toigo_tiered_skirt = "skirt_tiered"
 
 [budget]
+cloak = 1000
 shirt = 1500
 skirt_tiered = 1500
 apron = 900
@@ -98,3 +99,18 @@ bones = ["pelvis"]
 texture = "gothar/ambientcg/Leather014/Leather014_1K-JPG_Color.jpg"
 normal = "gothar/ambientcg/Leather014/Leather014_1K-JPG_NormalGL.jpg"
 uv_scale = 3.0
+
+[derive.cloak]  # lord and lady of the Engelberg castle (2026-11-28): a cloak from the shoulders to
+# mid-calf, wider at the hem, a short collar over the chest with a round brooch; own cloth
+# (gothar-chargen heraldry, textures/cloth/cloak_engelberg.png)
+from = "basemesh"
+group = "body"
+band_at = ["calf_l", "clavicle_l"]
+band = [-0.12, 0.0]
+panel = 0.38
+tabard = 0.08
+front = 0.12
+hem = 0.8
+brooch = 0.022
+offset = 0.04
+image = "cloak_engelberg"

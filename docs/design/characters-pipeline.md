@@ -496,6 +496,18 @@ Kleidungs-Kit) – mit eingebauter Kleidung ließ die reduzierte Hose in Bewegun
     Seiten fallen zurück, der Saum hängt in den Falten länger (2026-10-05, vorher eine steife Tafel). Ränder mit `rim`.
     `belt`: Ring der Haut an der Taille, abgesetzt, mit Rand. `straw_hat`: Kuppel mit breiter Krempe wie
     `kettle_helm`, flacher (ambientCG „Wicker 013“), blendet das Haar aus.
+  - **Umhang `cloak`** (Burgherr und Burgherrin der Stauferburg Engelberg, 2026-11-28; alle Staturen, m und w):
+    derselbe Bau wie der Wappenrock (`tabard`) mit drei Schlüsseln – `front` (die Vorderbahn reicht nur so weit
+    unter die Schulter: ein Kragen über der Brust, darunter offen), `hem` (die Rückbahn wird unter der Taille bis
+    zu dieser Breite am Saum weiter) und `brooch` (runde Fibel dieses Halbmessers vorn in der Mitte; ihre UVs
+    zeigen auf den Goldfleck oben links im Bild). Von der Schulter bis zur halben Wade, 0,8 m breit am Saum;
+    Abstand 5,5 cm (Männer, über dem weiten Rock) bzw. 4 cm und schmaler (Frauen). Textur
+    `image = "cloak_engelberg"`: weinrote Wolle mit dunklerem Kragen, Goldborte am Saum und am Kragen
+    (`gothar-chargen heraldry`, 512 × 1024). ≈ 430–450 Dreiecke.
+  - **Schleier `veil`** (Burgherrin, 2026-11-28; Kopf-Kits `headgear_f_*`): die Form der Haube `coif`, aber
+    mit dem eigenen hellen Leinenbild `image = "veil_engelberg"` (256², gebleichtes Leinen) – die neutralen
+    Kit-Stoffe werden über die Palette nie heller als ihr Grau und lasen sich als graues Tuch. `image` gilt
+    auch für Stücke aus einem CC0-Kleidungsstück (hier die Kapuze).
   - Werkzeug: `band = [unten, oben]` mit `band_at = "<gelenk>"` oder `["<gelenk unten>", "<gelenk oben>"]` –
     saubere Schnitte in festen Höhen relativ zu Gelenken des Referenz-Rigs (Säume, Gürtel), statt nach
     Knochengewichten (zackig); `panel` (s. o.).
@@ -726,7 +738,10 @@ Blender verkleinert nur die Bildtexturen; Apfel, Brot, rotes Glas, Kork und Schm
 - **Benannte Figuren** (je ein NPC, in keinem Set): `smith` (Lederschürze), `innkeeper` (sauber, Schürze),
   `market_woman` (Mieder über dem langen Rock), `gate_guard` (mittlere Rüstung, Kesselhelm), `guard_captain`
   (schwere Rüstung), `priest` (alt; dunkle, saubere Kutte; 2026-10-08), `musician` (Lautenspieler im Gasthof; Tunika
-  in Beere, Barett, Geldbeutel; 2026-10-08).
+  in Beere, Barett, Geldbeutel; 2026-10-08), `castle_lord` (Burgherr der Stauferburg Engelberg: langer
+  sauberer Rock im Blau des Wappens, Gürtel, Geldbeutel, Barett, weinroter Umhang mit Fibel; 2026-11-28),
+  `castle_lady` (Burgherrin: Mieder im Wappenblau über hellblauem langem Rock, Goldgürtel, heller
+  Leinenschleier `veil`, Umhang).
 - **Handwerker und Händler Leonbergs** (benannte Figuren, 2026-10-08; Rollen, Geschlecht, Alter und Statur vom
   Koordinator, Personennamen vergibt engine im Inhalt): `baker` (m, kräftig; Latzschürze mit Mehl, Leinenmütze),
   `baker_wife` (w; Latzschürze mit Mehl, Haube), `butcher` (m, kräftig; Leder-Latzschürze, Stoppeln), `bather`
