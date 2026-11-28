@@ -14,15 +14,20 @@ from gothar_chargen.heraldry import (
     ARMS_SIZE,
     BANNER_FILE,
     BANNER_SIZE,
+    CLOAK_FILE,
+    CLOAK_WOOL,
     DRAFTS,
     ENGELBERG,
     HERALDRY_DIR,
     TABARD_DIR,
     TABARD_FILE,
     TABARD_SIZE,
+    VEIL_FILE,
     render_arms,
     render_banner,
+    render_cloak,
     render_tabard,
+    render_veil,
     saturation,
     shield_sdf,
 )
@@ -39,12 +44,15 @@ def fresh() -> dict[str, np.ndarray]:
         ARMS_FILE: render_arms(ENGELBERG),
         BANNER_FILE: render_banner(ENGELBERG),
         TABARD_FILE: render_tabard(ENGELBERG),
+        CLOAK_FILE: render_cloak(ENGELBERG),
+        VEIL_FILE: render_veil(),
     }
 
 
-@pytest.mark.parametrize("name", [ARMS_FILE, BANNER_FILE, TABARD_FILE])
+@pytest.mark.parametrize("name", [ARMS_FILE, BANNER_FILE, TABARD_FILE, CLOAK_FILE, VEIL_FILE])
 def test_repository_file_matches_generator(name, fresh):
-    data = ((REPO / TABARD_DIR if name == TABARD_FILE else FOLDER) / name).read_bytes()
+    cloth = name in (TABARD_FILE, CLOAK_FILE, VEIL_FILE)
+    data = ((REPO / TABARD_DIR if cloth else FOLDER) / name).read_bytes()
     info = image_info(data)
     assert info.format == "png" and info.alpha
     assert is_power_of_two(info.width) and is_power_of_two(info.height)
@@ -103,7 +111,8 @@ def test_banner_swallowtail(fresh):
 def test_cli_writes_into_out(tmp_path):
     buf = io.StringIO()
     assert main(["heraldry", "--out", str(tmp_path)], out=buf) == 0
-    assert {p.name for p in tmp_path.iterdir()} == {ARMS_FILE, BANNER_FILE, TABARD_FILE}
+    written = {p.name for p in tmp_path.iterdir()}
+    assert written == {ARMS_FILE, BANNER_FILE, TABARD_FILE, CLOAK_FILE, VEIL_FILE}
 
 
 def test_tabard_cloth(fresh):
@@ -113,3 +122,17 @@ def test_tabard_cloth(fresh):
     h, w = img.shape[:2]
     assert img[h * 3 // 10, w // 2, :3].tolist() != img[h // 2, w // 2, :3].tolist()  # arms
     assert (REPO / TABARD_DIR / TABARD_FILE).stat().st_size < 500_000
+
+
+def test_cloak_cloth(fresh):
+    img = fresh[CLOAK_FILE]
+    assert img[..., 3].min() == 255
+    assert saturation(CLOAK_WOOL) <= 0.6
+    gold = img[4, 4, :3].astype(int)  # the brooch's spot in the top left corner
+    assert gold[0] > gold[2] + 40  # warm gold, not the wine-red wool
+    assert (REPO / TABARD_DIR / CLOAK_FILE).stat().st_size < 500_000
+
+
+def test_veil_is_bright_linen(fresh):
+    img = fresh[VEIL_FILE].astype(int)
+    assert 200 < img[..., :3].mean() < 245  # bright, not pure white

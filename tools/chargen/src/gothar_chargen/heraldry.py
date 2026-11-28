@@ -8,6 +8,9 @@ library only), deterministic for a seed, and written as RGBA PNG to
   alpha - use alpha MASK) for the castle; ``welt`` maps it onto its banner and flag geometry.
 - ``characters/textures/cloth/tabard_engelberg.png``: the cloth of the castle guards' tabard (the
   arms on the chest; used as is by the derived part ``tabard``, recipe key ``image``).
+- ``characters/textures/cloth/cloak_engelberg.png``: the wine-red wool of the lord's and lady's
+  cloak (part ``cloak``, same UV layout).
+- ``characters/textures/cloth/veil_engelberg.png``: the lady's bright linen veil (part ``veil``).
 
 The arms are freely designed (``figuren-stil.md``: no likeness to real arms or brands): on a blue
 heater shield with a gold bordure a silver angel in a long robe with a golden halo between a pair
@@ -424,6 +427,57 @@ def render_tabard(
     return _finish(rgb, np.ones(x.shape), width, height)
 
 
+CLOAK_FILE = "cloak_engelberg.png"
+CLOAK_SIZE = (512, 1024)
+CLOAK_WOOL = "#5c2a30"  # deep wine red (saturation 0.54): the castle's lord and lady
+CLOAK_COLLAR = 0.80  # v above which the collar (the short front panel) lies; darker, gold edged
+CLOAK_BROOCH = (0.05, 0.955)  # u below, v above: the gold spot the brooch's UVs point at
+
+
+def render_cloak(
+    arms: Arms = ENGELBERG, seed: int = DEFAULT_SEED, size: tuple[int, int] = CLOAK_SIZE
+) -> Array:
+    """(height, width, 4) uint8 RGBA (opaque): the cloth of the noble cloak (part ``cloak``,
+    same UV layout as the tabard: u across, v from the hem to the shoulders). Fine wine-red wool,
+    a gold band at the hem, a darker collar with a gold edge, the brooch's gold spot in the top
+    left corner. Cared for, little wear."""
+    width, height = size
+    rng = np.random.default_rng([seed, 0xC10A4])
+    x, y = _grid(width, height)
+    c = arms.colours()
+    v = 1.0 - y / height
+    u = x / width
+    cloth = _cloth(rng, height * SS, width * SS)
+    rgb = _hex(CLOAK_WOOL) * cloth[..., None]
+    collar = v > CLOAK_COLLAR
+    rgb = np.where(collar[..., None], rgb * 0.78, rgb)
+    gold = (v < TABARD_HEM) | (np.abs(v - CLOAK_COLLAR) < 0.006)
+    rgb = np.where(gold[..., None], c["metal"] * cloth[..., None], rgb)
+    line = np.abs(v - TABARD_HEM) < 0.0025
+    rgb = np.where(line[..., None], c["line"] * 1.2, rgb)
+    spot = (u < CLOAK_BROOCH[0]) & (v > CLOAK_BROOCH[1])
+    rgb = np.where(spot[..., None], c["metal"] * 1.05, rgb)
+    dirt = periodic_noise(rng, height * SS, width * SS, 4, 2, octaves=3)
+    rgb = rgb * (1.0 - 0.04 * (1.0 - v) + 0.025 * dirt)[..., None]
+    return _finish(rgb, np.ones(x.shape), width, height)
+
+
+VEIL_FILE = "veil_engelberg.png"
+VEIL_SIZE = (256, 256)
+VEIL_LINEN = "#efe8d8"  # bleached linen (saturation 0.10), not pure white
+
+
+def render_veil(seed: int = DEFAULT_SEED, size: tuple[int, int] = VEIL_SIZE) -> Array:
+    """(height, width, 4) uint8 RGBA (opaque): the lady's bright linen veil (part ``veil``): fine
+    linen with a faint weave, used as is (the neutral kit cloths would make it grey)."""
+    width, height = size
+    rng = np.random.default_rng([seed, 0x7E11])
+    x, _ = _grid(width, height)
+    cloth = _cloth(rng, height * SS, width * SS)
+    rgb = _hex(VEIL_LINEN) * (1.0 + 0.6 * (cloth - 1.0))[..., None]
+    return _finish(rgb, np.ones(x.shape), width, height)
+
+
 # --------------------------------------------------------------------------- output
 
 
@@ -431,7 +485,9 @@ def write_heraldry(
     out_dir: Path, seed: int = DEFAULT_SEED, tabard_dir: Path | None = None
 ) -> list[Path]:
     """Writes ``engelberg_arms.png`` and ``engelberg_banner.png`` into ``out_dir`` and the
-    tabard cloth ``tabard_engelberg.png`` into ``tabard_dir`` (default: ``out_dir``)."""
+    cloths ``tabard_engelberg.png``, ``cloak_engelberg.png``, ``veil_engelberg.png`` into
+    ``tabard_dir`` (default:
+    ``out_dir``)."""
     tabard_dir = tabard_dir or out_dir
     for d in (out_dir, tabard_dir):
         d.mkdir(parents=True, exist_ok=True)
@@ -441,7 +497,11 @@ def write_heraldry(
     banner.write_bytes(png_bytes(render_banner(ENGELBERG, seed)))
     tabard = tabard_dir / TABARD_FILE
     tabard.write_bytes(png_bytes(render_tabard(ENGELBERG, seed)))
-    return [arms, banner, tabard]
+    cloak = tabard_dir / CLOAK_FILE
+    cloak.write_bytes(png_bytes(render_cloak(ENGELBERG, seed)))
+    veil = tabard_dir / VEIL_FILE
+    veil.write_bytes(png_bytes(render_veil(seed)))
+    return [arms, banner, tabard, cloak, veil]
 
 
 def write_drafts(out_dir: Path, seed: int = DEFAULT_SEED) -> list[Path]:

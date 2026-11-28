@@ -126,6 +126,8 @@ def main() -> None:
             obj["gothar_texture"] = asset(d.texture)
         if d.normal:
             obj["gothar_normal"] = asset(d.normal)
+        if d.image:  # own image from the repository (conform_human resolves it)
+            obj["gothar_image"] = d.image
     _load_face_targets(basemesh, target_service, face_service)
     bpy.context.scene["gothar_mpfb_data"] = str(data_root)  # textures of skin-derived pieces
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -21,6 +21,7 @@ NAMED |= {
     "joiner",
 }
 NAMED |= {"potter", "herbalist", "priest", "musician"}  # Leonberg's trades, priest, musician
+NAMED |= {"castle_lord", "castle_lady"}  # Stauferburg Engelberg (2026-11-28)
 GUILDS_MEN_ONLY = {"guard", "hunter", "monk"}  # owner decision 2026-10-04, as in Gothic
 GUILDS_MEN_ONLY |= {"castle_gate", "castle_watch"}  # Engelberg castle guards (2026-11-28)
 

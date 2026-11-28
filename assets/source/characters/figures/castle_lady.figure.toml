@@ -1,0 +1,26 @@
+# castle_lady: lady of the Stauferburg Engelberg: bodice in the blue of the arms over a light blue
+# long skirt, gold belt, bright linen veil, wine-red cloak with a brooch (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_f_thin/body.glb"
+head = "parts/head_f_mature/head.glb"
+hair = "parts/hair_f_mature/hair_braid.glb"
+cloth = [
+    "parts/cloth_f_thin/toigo_bodice-style_top.glb",
+    "parts/cloth_f_thin/toigo_long_full_skirt.glb",
+    "parts/cloth_f_thin/toigo_flats.glb",
+    "parts/garb_f_thin/belt.glb",
+    "parts/garb_f_thin/cloak.glb",
+    "parts/headgear_f_thin/veil.glb",
+]
+
+[palette]
+hair = "#6a4a30"
+cloth_toigo_bodice-style_top = "#3e5e86"
+cloth_toigo_long_full_skirt = "#7d9cc0"
+cloth_toigo_flats = "#3e3024"
+cloth_belt = "#c8a458"
+
+[anim]                 # walk-style variant (gait.glb)
+variant = "woman"

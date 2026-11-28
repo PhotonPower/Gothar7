@@ -1,0 +1,26 @@
+# castle_lord: lord of the Stauferburg Engelberg: long clean coat in the blue of the arms, belt and
+# purse, beret, wine-red cloak with a brooch (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_m_average/body.glb"
+head = "parts/head_m_mid/head.glb"
+beard = "parts/hair_m_mid/beard_short.glb"
+hair = "parts/hair_m_mid/hair_short.glb"
+cloth = [
+    "parts/garb_m_average/coat_clean.glb",
+    "parts/garb_m_average/belt.glb",
+    "parts/garb_m_average/purse.glb",
+    "parts/garb_m_average/cloak.glb",
+    "parts/headgear_m_average/beret.glb",
+    "parts/cloth_m_average/culturalibre_male_boots.glb",
+]
+
+[palette]
+hair = "#4a3626"
+beard_short = "#3e2c1e"
+cloth_coat_clean = "#2f4a6a"
+cloth_belt = "#2e2018"
+cloth_purse = "#5a3d28"
+cloth_beret = "#2a2a30"
+cloth_culturalibre_male_boots = "#3a2c22"
