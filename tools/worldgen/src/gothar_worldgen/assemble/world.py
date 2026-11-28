@@ -34,6 +34,7 @@ USES_NAME = "WORLDGEN_USES"  # group of the mobs at the houses with a use (W7)
 WATER_NAME = "WORLDGEN_WATER"
 OUTDOOR_NAME = "WORLDGEN_GASSEN"  # props, trees, bushes and grass in the lanes and yards (W6)
 STREETWORKS_NAME = "WORLDGEN_STRASSENBAU"  # steps, gutters, retaining walls (W6)
+BURG_NAME = "WORLDGEN_BURG"  # the castle on the Engelberg, its banners and vines (W9-2)
 GROUP_CELL_M = 64.0
 IDENTITY = [0.0, 0.0, 0.0, 1.0]
 
@@ -131,6 +132,7 @@ def assemble(
     outdoor: Sequence[dict[str, Any]] = (),
     streetworks: dict[str, Any] | None = None,
     known_starts: frozenset[str] | None = None,
+    burg: dict[str, Any] | None = None,
 ) -> AssembleResult:
     """``known_starts``: the start-point keys of vob_ids.json before this run (several passes
     of one run share ``ids``: a start point created in the first pass is no deleted one)."""
@@ -241,6 +243,19 @@ def assemble(
             vid = ids.get(f"streetworks:{e['id']}", floor)
             fresh[vid] = _vob(vid, "mesh", f"STRASSE_{e['id']}".upper(), e["pos"], group,
                               mesh=e["mesh"], category=e.get("category"))  # fmt: skip
+
+    if burg and burg.get("entries"):
+        # The castle on the Engelberg (W9-2, burg_index.json): walls and buildings gameplay, the
+        # portcullis a mover, banners and vines deco.
+        group = ids.get("group:burg", floor)
+        fresh[group] = _vob(group, "empty", BURG_NAME, [0.0, 0.0, 0.0])
+        for e in burg["entries"]:
+            vid = ids.get(f"burg:{e['id']}", floor)
+            name = e.get("name") or f"BURG_{e['id']}".upper().replace("-", "M")
+            fresh[vid] = _vob(vid, "mesh", name, e["pos"], group, rot=e.get("rot"),
+                              mesh=e["mesh"], category=e.get("category"))  # fmt: skip
+            if e.get("components"):
+                fresh[vid]["components"] = e["components"]
 
     if outdoor:
         # Lanes and yards (W6, outdoor.json): plain mesh vobs, deco (culled when small).

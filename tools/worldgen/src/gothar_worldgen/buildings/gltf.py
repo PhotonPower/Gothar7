@@ -55,6 +55,8 @@ class Primitive:
     textures: tuple[str, str] | None = None  # (base colour, normal) image URIs from the VFS root
     emissive: tuple[float, float, float] | None = None  # glowing (embers, flames): emissiveFactor
     extras: dict[str, Any] | None = None  # the material's glTF extras (wind, M17 contract)
+    alpha_cutoff: float | None = None  # alphaMode MASK with this cutoff (a banner's cut-out tail)
+    double_sided: bool = False  # seen from both sides (a banner)
 
 
 @dataclass
@@ -150,7 +152,8 @@ def glb_bytes_multi(
             blobs.append(arr.tobytes())
             targets.append(_ELEMENT_ARRAY_BUFFER if i == 3 else _ARRAY_BUFFER)
         key = (p.material, p.textures, p.emissive,
-               json.dumps(p.extras, sort_keys=True) if p.extras else None)  # fmt: skip
+               json.dumps(p.extras, sort_keys=True) if p.extras else None, p.alpha_cutoff,
+               p.double_sided)  # fmt: skip
         if key not in material_index:
             material_index[key] = len(materials)
             pbr: dict = {"baseColorFactor": [float(c) for c in p.color], "metallicFactor": 0.0,
@@ -158,7 +161,13 @@ def glb_bytes_multi(
             material: dict = {"name": p.material, "pbrMetallicRoughness": pbr}
             if p.textures is not None:
                 pbr["baseColorTexture"] = {"index": texture(p.textures[0])}
-                material["normalTexture"] = {"index": texture(p.textures[1])}
+                if p.textures[1]:  # an empty normal map URI: none (a banner's cloth)
+                    material["normalTexture"] = {"index": texture(p.textures[1])}
+            if p.alpha_cutoff is not None:
+                material["alphaMode"] = "MASK"
+                material["alphaCutoff"] = float(p.alpha_cutoff)
+            if p.double_sided:
+                material["doubleSided"] = True
             if p.emissive is not None:
                 material["emissiveFactor"] = [float(c) for c in p.emissive]
             if p.extras:

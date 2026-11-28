@@ -622,6 +622,7 @@ Koordinator im Auftrag des Projektinhabers). Werte in `tools/worldgen/data/<ort>
   `generated/retaining_walls.json`, Straßenhälfte eingeebnet); `streetworks` baut auf dem fertigen Gelände die Modelle nach
   `generated/streetworks/` mit `streetworks_index.json`; `assemble` setzt sie als Vobs (Gruppe `WORLDGEN_STRASSENBAU`,
   Namen `STRASSE_…`). Reihenfolge: buildings → citywall → export-terrain → streetworks → assemble → waynet.
+  Seit W9-2 baut `streetworks` auch die Burg auf dem Engelberg (`burg.py`, nach `generated/burg/` mit `burg_index.json`, Gruppe `WORLDGEN_BURG`; `engelberg-burg.md` Abschnitt 4).
 - **Stufen** an jedem OSM-`steps`-Weg im Kern:
   - Das Gelände darunter steigt gleichmäßig vom unteren zum oberen Ende (ohne Buckel und Mulden).
   - Steinblöcke mit Steigung höchstens `riseM` 0,18 m; jeder Auftritt so hoch wie das Gelände an seinem oberen Ende, damit es
