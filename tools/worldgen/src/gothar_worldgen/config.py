@@ -54,18 +54,40 @@ class GameScale:
 
 
 @dataclass(frozen=True)
+class Extent:
+    """A rectangle round the origin in metres of the source CRS: x = east, z = south (as the local
+    engine axes before the game scale)."""
+
+    min_x: float
+    min_z: float
+    max_x: float
+    max_z: float
+
+    @classmethod
+    def square(cls, half: float) -> Extent:
+        return cls(-half, -half, half, half)
+
+    def contains(self, other: Extent) -> bool:
+        return (self.min_x <= other.min_x and self.min_z <= other.min_z
+                and self.max_x >= other.max_x and self.max_z >= other.max_z)  # fmt: skip
+
+
+@dataclass(frozen=True)
 class SiteConfig:
     name: str
     crs: str
     origin: Origin
     core_half_extent_m: float
-    surroundings_half_extent_m: float
+    surroundings: Extent
     game_scale: GameScale
 
     def bbox(self, area: AreaName = "surroundings") -> BBox:
-        """Square area around the origin in source CRS metres."""
-        half = self.core_half_extent_m if area == "core" else self.surroundings_half_extent_m
-        return BBox.around(self.origin.easting, self.origin.northing, half)
+        """Area round the origin in source CRS metres (the core is a square, the surroundings may
+        reach further to one side, W9: Engelberg in the east)."""
+        if area == "core":
+            return BBox.around(self.origin.easting, self.origin.northing, self.core_half_extent_m)
+        e, n, s = self.origin.easting, self.origin.northing, self.surroundings
+        return BBox(e + s.min_x, n - s.max_z, e + s.max_x, n - s.min_z)
 
 
 @dataclass(frozen=True)
@@ -151,6 +173,24 @@ def _string(table: Mapping[str, Any], key: str, where: str) -> str:
     return value
 
 
+EXTENT_KEYS = ("min_x_m", "min_z_m", "max_x_m", "max_z_m")
+
+
+def _extent(table: Mapping[str, Any], where: str) -> Extent:
+    """``half_extent_m`` (a square) or all of ``min_x_m``, ``min_z_m``, ``max_x_m``, ``max_z_m``
+    (metres from the origin, x east, z south)."""
+    if "half_extent_m" in table:
+        if any(k in table for k in EXTENT_KEYS):
+            raise ConfigError(f"{where}: either 'half_extent_m' or the four bounds, not both")
+        return Extent.square(_number(table, "half_extent_m", where, positive=True))
+    if not any(k in table for k in EXTENT_KEYS):
+        raise ConfigError(f"{where}: missing key 'half_extent_m'")
+    ext = Extent(*(_number(table, k, where) for k in EXTENT_KEYS))
+    if not (ext.min_x < 0 < ext.max_x and ext.min_z < 0 < ext.max_z):
+        raise ConfigError(f"{where}: the bounds must enclose the origin, got {ext}")
+    return ext
+
+
 def parse_site(name: str, data: Mapping[str, Any], where: str = "<site>") -> SiteConfig:
     """Validate a parsed site TOML document."""
     source = _table(data, "source", where)
@@ -172,15 +212,10 @@ def parse_site(name: str, data: Mapping[str, Any], where: str = "<site>") -> Sit
     core = _number(
         _table(area, "core", where), "half_extent_m", f"{where} [area.core]", positive=True
     )
-    surroundings = _number(
-        _table(area, "surroundings", where),
-        "half_extent_m",
-        f"{where} [area.surroundings]",
-        positive=True,
-    )
-    if surroundings < core:
+    surroundings = _extent(_table(area, "surroundings", where), f"{where} [area.surroundings]")
+    if not surroundings.contains(Extent.square(core)):
         raise ConfigError(
-            f"{where}: area.surroundings ({surroundings} m) must not be smaller than "
+            f"{where}: area.surroundings ({surroundings}) must not be smaller than "
             f"area.core ({core} m)"
         )
 
@@ -197,7 +232,7 @@ def parse_site(name: str, data: Mapping[str, Any], where: str = "<site>") -> Sit
         crs=crs,
         origin=origin,
         core_half_extent_m=core,
-        surroundings_half_extent_m=surroundings,
+        surroundings=surroundings,
         game_scale=scale,
     )
 

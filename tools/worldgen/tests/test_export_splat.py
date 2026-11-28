@@ -255,3 +255,11 @@ def test_grass_mask_built_up_land_only_inside_the_town() -> None:
     m = grass_mask(GRID, [], [], [], [housing], town=box(-50, -30, 0, 30))
     assert 0.4 < m[px(-20, 0)] < 0.6  # inside the wall: yards
     assert m[px(20, 0)] > 0.95  # outside: the hamlets left meadow
+
+
+def test_clearing_in_a_forest_is_meadow():
+    forest = {"kind": "forest", "geometry": "polygon",
+              "polygon": [[-45, -25], [45, -25], [45, 25], [-45, 25]]}  # fmt: skip
+    clearing = [[10, -10], [30, -10], [30, 10], [10, 10]]
+    w = composite(layer_masks(GRID, [], [], [], [forest], CORE, (), [clearing]), GRID.heights.shape)
+    assert w[WIESE][px(20, 0)] > 0.9 and w[WALDBODEN][px(-20, 0)] > 0.9

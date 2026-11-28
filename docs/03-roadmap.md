@@ -474,6 +474,14 @@ Rohdaten außerhalb des Repos (`DATA_ROOT`).
 
 **DoD:** Leonberg ist als fertiger Spielort im Vertical Slice / Kapitel nutzbar.
 
+## W9 – Engelberg & Burg  (benötigt W6, W7; Plan `docs/design/engelberg-burg.md`, freigegeben 2026-11-28)
+- [x] W9-1 Gelände nach Osten bis x = +1500 (Grenzen je Seite in `config/leonberg.toml`, Höhenfeld 2500 × 2000 m), Burgplateau mit Stützmauern, Burgweg vom Oberen Tor mit Kehre am Nordhang und Wegnetz (`WP_LEO_BURGWEG_…`), Rodung im Gipfelwald, Weinbergterrassen mit Trockenmauern (`engelberg.json`, `engelberg.py`)
+- [ ] W9-2 Burg außen: Ringmauer, Zwinger, Tor mit Fallgatter (ohne Zugbrücke), Bergfried an der Stelle des Engelbergturms, Palas-Hülle, Nebengebäude
+- [ ] W9-3 Burg innen: Palas (2 Geschosse), Bergfried mit Verlies und Wehrplatte, Wachstube, Küche, Kapelle, Gesindehaus
+- [ ] W9-4 Leben: Freepoints, Wachgänge, Zonen (NPC-Skripte engine, Figuren figuren)
+
+**DoD:** Die bewohnte Burg auf dem Engelberg ist von der Stadt aus zu Fuß erreichbar und begehbar.
+
 ---
 
 # Figuren-Spur: Figuren & Animationen

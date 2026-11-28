@@ -178,6 +178,7 @@ def layer_masks(
     features: Sequence[dict[str, Any]],
     core: dict[str, float] | None,
     gardens: Sequence[dict[str, Any]] = (),
+    clearings: Sequence[Sequence[Sequence[float]]] = (),
 ) -> dict[int, npt.NDArray[np.float32]]:
     """Coverage 0..1 per layer (except the fallback ``WIESE``).
 
@@ -224,6 +225,9 @@ def layer_masks(
             canvases[KIES].polygon(area)
         for bed in g.get("lawn", []):
             canvases[KIES].erase(bed)
+    for ring in clearings:  # W9: the castle's clearing in the summit forest is meadow
+        canvases[WALDBODEN].erase(ring)
+        canvases[ACKER].erase(ring)
     masks = {i: c.weights() for i, c in canvases.items()}
     lo, hi = OFF_STREET_M
     bank = np.maximum(slope_fade(grid, *BANK_SLOPE_DEG), np.clip((off - lo) / (hi - lo), 0, 1))

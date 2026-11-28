@@ -57,6 +57,7 @@ PRAY_STEP_M = 1.1
 PREACH_OUT_M = 0.9  # the preacher this far in front of the portal, facing the praying row
 NPC_SLOPE_DEG = 35.0  # steeper pieces stop a running character (autopilot, W6; begehung "steep")
 SKIP_HIGHWAYS = {"motorway", "motorway_link", "trunk", "trunk_link"}
+LINK_M = 25.0  # an added way (annotations "links") ties to a generated point at most this far
 STAIRS = {"steps"}
 SITE_PREFIX = {"leonberg": "LEO"}
 
@@ -238,8 +239,8 @@ def _streets(
 ) -> list[tuple[LineString, str, bool]]:
     out = []
     for s in streets:
-        if s.get("highway") in SKIP_HIGHWAYS:
-            continue
+        if s.get("highway") in SKIP_HIGHWAYS or s.get("waynet") is False:
+            continue  # W9: the castle road brings its own points (engelberg.py)
         if s.get("tunnel") and int(s.get("layer", 0) or 0) < 0:
             continue  # underground garages and passages below houses
         line = LineString(s["points"]).intersection(area)
@@ -740,6 +741,12 @@ def build_waynet(
         )  # type: ignore[arg-type]
     for a, b in add.get("edges", []):
         add_edge(a, b)
+    added = {p["name"] for p in add.get("points", [])}
+    for name, at in add.get("links", []):  # W9: an added way tied to the nearest generated point
+        near = min(((math.dist((q.pos[0], q.pos[2]), at), q.name) for q in points.values()
+                    if q.name not in added), default=(math.inf, ""))  # fmt: skip
+        if near[0] <= LINK_M and name in points:
+            add_edge(name, near[1])
 
     hand_points = [
         Wp(p["name"], tuple(p["pos"]), tuple(p["dir"]) if p.get("dir") else None, None)  # type: ignore[arg-type]

@@ -15,7 +15,12 @@ height_reference = "marktplatz"   # Höhe des Ursprungs wird beim Import aus dem
 half_extent_m = 350  # deckt die Altstadt (ca. E 500850–501300, N 5405200–5405560) samt Schloss ab
 
 [area.surroundings]  # Umland: nur Gelände + OSM-Grundlage, später frei gestaltet
-half_extent_m = 1000
+# Grenzen je Seite in Metern vom Ursprung (x = Ost, z = Süd); W9 (2026-11-28): nach Osten bis
+# x = +1500 für den Engelberg (Gipfel x +693, Burg), sonst wie bisher 1000 m.
+min_x_m = -1000
+max_x_m = 1500
+min_z_m = -1000
+max_z_m = 1000
 
 [game_scale]
 # Festgelegt 2026-10-03 nach der Begehung (W3, docs/design/leonberg-begehung.md, Entscheidung E3 des

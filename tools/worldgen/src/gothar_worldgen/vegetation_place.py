@@ -37,6 +37,8 @@ class VegetationError(OutdoorError):
 @dataclass(frozen=True)
 class VegRules:
     data: dict[str, Any]
+    clearing: Any = None  # W9: no vegetation here (shapely geometry)  # noqa: ANN401
+    near: Any = None  # W9: forest planted near here, also beyond ``umland.reachM``
 
     @classmethod
     def load(cls, path: Path) -> VegRules:
@@ -94,9 +96,14 @@ class _Areas:
         # the old town: inside the town wall (its bodies' hull), and ``reachM`` round it
         core = planner.walls or list(planner.houses.values())
         self.town = unary_union(core).convex_hull.buffer(self.reach)
+        # W9 (engelberg.py): nothing in the castle's clearing; its summit forest planted near
+        self.clearing = rules.clearing
+        self.near = rules.near
 
     def free(self, disc: Polygon, landmarks: bool = True) -> bool:
         p = self.p
+        if self.clearing is not None and self.clearing.intersects(disc):
+            return False
         if p.keep.hits(disc) or p.bodies.hits(disc) or p.surfaces.hits(disc):
             return False
         if landmarks and p.landmarks.hits(disc):
@@ -230,13 +237,18 @@ class _Areas:
         core = self.p.walls or list(self.p.houses.values())
         hull = unary_union(core).convex_hull
         reach = hull.buffer(float(spec["reachM"]))
+        if self.near is not None:  # W9: the summit forest round the castle, beyond the reach too
+            reach = reach.union(self.near)
         feats = sorted(self.p.site.features, key=lambda f: str(f.get("osmId")))
         for cls in spec["classes"]:
             kinds = set(cls["kinds"])
             ring = reach.difference(hull.buffer(float(cls["innerM"])))
             far_m = cls.get("farM")
-            near = ring.intersection(hull.buffer(float(far_m))) if far_m else ring
-            far = ring.difference(hull.buffer(float(far_m))) if far_m else None
+            near_zone = hull.buffer(float(far_m)) if far_m else None
+            if near_zone is not None and self.near is not None:
+                near_zone = near_zone.union(self.near)
+            near = ring.intersection(near_zone) if near_zone is not None else ring
+            far = ring.difference(near_zone) if near_zone is not None else None
             for f in feats:
                 if f.get("kind") not in kinds or f.get("geometry") != "polygon":
                     continue

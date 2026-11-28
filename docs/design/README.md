@@ -8,6 +8,7 @@ Vorhanden:
 - `characters-pipeline.md` – Rig, Konventionen, Quellen und Werkzeuge für Figuren und Animationen
 - `animation-list.md` – benötigte Animationen mit Priorität und Status
 - `schloss-dungeon.md` – Plan: Schloss innen, Keller, versteckter Zugang und Dungeon-Ebenen (W7/W8, zur Abstimmung)
+- `engelberg-burg.md` – Plan: Engelberg mit Stauferburg, Burgweg und Weinbergterrassen (W9, freigegeben)
 - `figuren-stil.md` – Stil-Referenzblatt der Figuren, Monster und Gegenstände (Proportionen, Farbwelt, Alterung,
   Budgets, Namen)
 
