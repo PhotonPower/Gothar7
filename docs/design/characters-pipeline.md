@@ -733,7 +733,9 @@ Blender verkleinert nur die Bildtexturen; Apfel, Brot, rotes Glas, Kork und Schm
   Männer; Kutte, Strick als Gürtel, mit Kapuze bzw. barfuß), `beggar` (3; Lumpen, barfuß; 2026-10-08) und
   die Burgwache der Stauferburg Engelberg (2026-11-28, nur Männer, mittlere Rüstung mit Wappenrock
   `tabard`, Gang `military`): `castle_gate` (3, Torwache: Kesselhelm, Handschuhe, einmal mit Beinschienen)
-  und `castle_watch` (3, Wachgang: Nasalhelm bzw. Eisenhaube, kurze Handschuhe). Manifeste `figures/<set>_<m|f>_<n>.figure.toml`;
+  und `castle_watch` (3, Wachgang: Nasalhelm bzw. Eisenhaube, kurze Handschuhe); dazu das Gesinde der Burg
+  `castle_servant` (4, nur aus vorhandenen Teilen: Knechte in grobem Hemd und weiter Hose bzw. Tunika mit
+  Lederschürze, Mägde in Hemd, Rock, Leinenschürze und Haube). Manifeste `figures/<set>_<m|f>_<n>.figure.toml`;
   sie mischen Kopf, Frisur und Bart, Statur, Kleidung und Palette.
 - **Benannte Figuren** (je ein NPC, in keinem Set): `smith` (Lederschürze), `innkeeper` (sauber, Schürze),
   `market_woman` (Mieder über dem langen Rock), `gate_guard` (mittlere Rüstung, Kesselhelm), `guard_captain`
@@ -741,7 +743,8 @@ Blender verkleinert nur die Bildtexturen; Apfel, Brot, rotes Glas, Kork und Schm
   in Beere, Barett, Geldbeutel; 2026-10-08), `castle_lord` (Burgherr der Stauferburg Engelberg: langer
   sauberer Rock im Blau des Wappens, Gürtel, Geldbeutel, Barett, weinroter Umhang mit Fibel; 2026-11-28),
   `castle_lady` (Burgherrin: Mieder im Wappenblau über hellblauem langem Rock, Goldgürtel, heller
-  Leinenschleier `veil`, Umhang).
+  Leinenschleier `veil`, Umhang), `castle_cook` (Koch der Burg: Leinen, Latzschürze mit Mehl, Leinenmütze;
+  vorhandene Teile).
 - **Handwerker und Händler Leonbergs** (benannte Figuren, 2026-10-08; Rollen, Geschlecht, Alter und Statur vom
   Koordinator, Personennamen vergibt engine im Inhalt): `baker` (m, kräftig; Latzschürze mit Mehl, Leinenmütze),
   `baker_wife` (w; Latzschürze mit Mehl, Haube), `butcher` (m, kräftig; Leder-Latzschürze, Stoppeln), `bather`

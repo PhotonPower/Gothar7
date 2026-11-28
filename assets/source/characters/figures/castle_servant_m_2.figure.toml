@@ -1,0 +1,21 @@
+# castle_servant_m_2: farmhand of the Engelberg castle (Knecht): linen tunic with belt, leather apron
+# for the stable, boots - from existing parts (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_m_thin/body.glb"
+head = "parts/head_m_gaunt/head.glb"
+beard = "parts/hair_m_gaunt/beard_stubble.glb"
+hair = "parts/hair_m_gaunt/hair_thatch.glb"
+cloth = [
+    "parts/garb_m_thin/tunic.glb",
+    "parts/garb_m_thin/apron_leather.glb",
+    "parts/cloth_m_thin/culturalibre_male_boots.glb",
+]
+
+[palette]
+hair = "#7a5a3a"
+beard_stubble = "#5a3e2a"
+cloth_tunic = "#8a7a5e"
+cloth_apron_leather = "#5a4030"
+cloth_culturalibre_male_boots = "#3a2c22"

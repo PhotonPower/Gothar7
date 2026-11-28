@@ -1,0 +1,26 @@
+# castle_servant_f_2: maid of the Engelberg castle (Magd): coarse shirt, long skirt, linen apron,
+# coif - from existing parts (2026-11-28)
+version = 1
+
+[parts]
+body = "parts/body_f_heavy/body.glb"
+head = "parts/head_f_mid/head.glb"
+hair = "parts/hair_f_mid/hair_bob.glb"
+cloth = [
+    "parts/cloth_f_heavy/joepal_crude_t-shirt_female.glb",
+    "parts/cloth_f_heavy/toigo_long_full_skirt.glb",
+    "parts/garb_f_heavy/apron.glb",
+    "parts/headgear_f_heavy/coif.glb",
+    "parts/cloth_f_heavy/toigo_flats.glb",
+]
+
+[palette]
+hair = "#3a2a1e"
+cloth_joepal_crude_t-shirt_female = "#d6c8a8"
+cloth_toigo_long_full_skirt = "#4a5040"
+cloth_apron = "#d6ccb4"
+cloth_coif = "#ddd3bc"
+cloth_toigo_flats = "#4a3b2e"
+
+[anim]                 # walk-style variant (gait.glb)
+variant = "woman"

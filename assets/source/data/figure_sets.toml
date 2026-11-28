@@ -189,3 +189,17 @@ castle_watch_m = [
     "characters/figures/castle_watch_m_2.figure.toml",
     "characters/figures/castle_watch_m_3.figure.toml",
 ]
+castle_servant = [
+    "characters/figures/castle_servant_m_1.figure.toml",
+    "characters/figures/castle_servant_m_2.figure.toml",
+    "characters/figures/castle_servant_f_1.figure.toml",
+    "characters/figures/castle_servant_f_2.figure.toml",
+]
+castle_servant_m = [
+    "characters/figures/castle_servant_m_1.figure.toml",
+    "characters/figures/castle_servant_m_2.figure.toml",
+]
+castle_servant_f = [
+    "characters/figures/castle_servant_f_1.figure.toml",
+    "characters/figures/castle_servant_f_2.figure.toml",
+]
