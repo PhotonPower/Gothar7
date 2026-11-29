@@ -127,6 +127,11 @@ ON_WALL = {
     "arms",
 }
 HANGING = {"sausages", "herbs"}  # from the ceiling
+HANG_OUT_M = 0.45  # hanging things this far from the wall (uses.inside)
+# boards and cloths on a wall: the models' backs lie up to 0.04 m behind their origin (the houses
+# set them half their 0.1 m depth plus a gap off the wall, uses.inside)
+BOARDS = {"tool_board", "weapon_board", "wall_hanging", "clothes_hooks"}
+BOARD_OFF_M = 0.1
 CANDLE_TOP = 0.26  # mobs.CANDLE_TOP
 LANTERN_Y = 1.95  # mobs.LANTERN_Y
 TABLE_ITEMS = (
@@ -509,6 +514,10 @@ class Furnisher:
             along = float(it["along"])
             line = {"n": (along, z0), "s": (along, z1), "w": (x0, along), "e": (x1, along)}[side]
             depth = 0.0 if model in ON_WALL else SIZE.get(model, (0.5, 0.5))[1] / 2 + WALL_GAP_M
+            if model in BOARDS:  # their cloth or board lies behind the origin: off the wall
+                depth = BOARD_OFF_M
+            elif model in HANGING:  # hung from the ceiling, out from the wall (as in the houses)
+                depth = HANG_OUT_M
             c = (line[0] + n[0] * depth, line[1] + n[1] * depth)
             front = n
         else:
@@ -550,6 +559,8 @@ class Furnisher:
                     front,
                     mesh=f"props/{model}.glb",
                 )
+                if model == "weapon_board":  # the weapons on its pegs, as in the houses
+                    self.weapons(rm, c, front, y)
                 if model in ("hearth", "oven"):
                     self.light(rm, "hearth", c, front, (0.0, 0.9, 0.1), y)
                     lights += 1
@@ -602,6 +613,20 @@ class Furnisher:
                     typ, rm, c[0] + front[0] * d, y, c[1] + front[1] * d, (-front[0], -front[1])
                 )
         return lights
+
+    def weapons(self, rm: str, c: Pt, front: Pt, y: float) -> None:
+        """Swords and an axe hanging blade down from the weapon board's pegs (uses.inside)."""
+        from gothar_worldgen.mobs import WEAPON_ITEMS, WEAPON_PEGS
+        from gothar_worldgen.uses.inside import _matrix_quat
+
+        nx, nz = front
+        ux, uz = nz, -nx
+        # columns: item X -> (nx, 0, nz), item Y -> (0, -1, 0), item Z -> (ux, 0, uz)
+        rot = _matrix_quat(((nx, 0.0, ux), (0.0, -1.0, 0.0), (nz, 0.0, uz)))
+        for (px, py), item in zip(WEAPON_PEGS, WEAPON_ITEMS, strict=True):
+            pos = (c[0] + ux * px + nx * 0.03, y + py, c[1] + uz * px + nz * 0.03)
+            self.plan.vob("mesh", self.plan.name("PROP", rm, "waffe"), pos, front, mesh=item,
+                          rot=rot)  # fmt: skip
 
     def light(
         self, rm: str, kind: str, c: Pt, front: Pt, at: tuple[float, float, float], y: float

@@ -233,3 +233,19 @@ def test_sound_areas_add_the_castle_music():
     assert burg
     c = burg[0]["box"]["center"]
     assert 689.0 < c[0] < 758.0 and -142.0 < c[2] < -98.0
+
+
+def test_wall_boards_and_hanging_things_stand_off_the_wall(built):
+    """The cloth of a wall hanging and the board of a weapon rack lie behind their models'
+    origin: they stand 0.1 m off the wall (else only the rod shows); sausages hang 0.45 m out."""
+    _, _, index, _ = built
+    by = {v["name"]: v for v in index["vobs"]}
+    x0, z0, x1, z1 = 702.0, -137.1, 724.1, -127.1  # the Rittersaal's inner faces
+    boards = [v for n, v in by.items() if n.startswith("PROP_BURG_RITTERSAAL_")
+              and ("WALL_HANGING" in n or "WEAPON_BOARD" in n)]  # fmt: skip
+    assert len(boards) >= 5
+    for v in boards:
+        x, _, z = v["pos"]
+        assert min(abs(x - x0), abs(x - x1), abs(z - z0), abs(z - z1)) == pytest.approx(0.1)
+    sausages = by["PROP_BURG_KUECHE_SAUSAGES_1"]  # on the south wall (z -102.5)
+    assert sausages["pos"][2] == pytest.approx(-102.95)

@@ -275,6 +275,10 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
   Torhauses südlich der Durchfahrt (`winde.glb`); Mob `lever` `LEVER_BURG_TOR_WINDE` mit `targets`
   [`GATE_LEO_BURG_TOR`], `toggle` (`inside.winch`).
 
+- **Nachtrag Wandbehänge** (Review W9-4): Wandteppiche, Waffen- und Werkzeugbretter und Kleiderhaken stehen wie in den
+  Häusern 0,1 m vor der Wand (ihr Tuch bzw. Brett liegt hinter dem Ursprung des Modells; an der Wand sah man nur die
+  Stange), Würste und Kräuter hängen 0,45 m vor der Wand; an den Waffenbrettern hängen zwei Schwerter und eine Axt.
+
 ## 7. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).
 - Stall; Weinberg-Staffeln.
