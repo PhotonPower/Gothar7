@@ -19,7 +19,10 @@
     "LEO_SCHLOSS_GEWOELBE_INNEN": "keller_gewoelbe",
     "LEO_SCHLOSS_VERLIES_INNEN": "keller_gewoelbe",
     "LEO_SCHLOSS_WEINKELLER_INNEN": "keller_luftzug",
-    "LEO_SCHLOSS_KUECHE_INNEN": "schloss_kueche"
+    "LEO_SCHLOSS_KUECHE_INNEN": "schloss_kueche",
+    "LEO_BURG_KUECHE_INNEN": "schloss_kueche",
+    "LEO_BURG_BERGFRIED_VERLIES_INNEN": "keller_gewoelbe",
+    "LEO_BURG_SCHMIEDE_INNEN": "schmiede_esse"
   },
   "townCellM": 5.0,
   "zwingerM": 15.0,

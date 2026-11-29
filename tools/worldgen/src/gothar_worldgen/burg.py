@@ -51,6 +51,7 @@ from gothar_worldgen.buildings.gltf import (
     MeshData,
     Part,
     Primitive,
+    glass_extras,
     glb_bytes_multi,
 )
 from gothar_worldgen.buildings.massing import _Builder
@@ -107,12 +108,115 @@ MATERIALS: dict[str, tuple[str | None, tuple[float, float, float], str]] = {
     "leaves": ("leaves", (0.055, 0.085, 0.028), SHARED_TEX),  # vine leaves
     "vine": ("bark", (0.06, 0.045, 0.03), SHARED_TEX),  # the vineyard's stakes
     "dark": (None, (0.012, 0.011, 0.01), ""),  # slits and window panes from afar
+    "glass": (None, (0.03, 0.033, 0.032), ""),  # W9-3: panes of the enterable halls (M17 glass)
 }
+SLIT_MAX_W = 0.3  # narrower windows (the keep's slits) stay open, without a pane
+GLASS = glass_extras("bullseye", (0.8, 0.93, 0.82))  # forest glass, as the church and the Schloss
 CITYWALL_ROLES = {"wall": "stone", "roof": "roof", "frame": "dark", "timber": "boards"}
 
 
 class BurgError(ValueError):
     """Inconsistent castle data; the message is meant for the user."""
+
+
+@dataclass(frozen=True)
+class WOpen:
+    """An opening of an outer wall in world terms (W9-3): its ends on the outer face, its sill
+    and head, the wall's outward normal; ``depth`` how deep it goes (the wall when through)."""
+
+    kind: str  # window | door
+    a: tuple[float, float]
+    b: tuple[float, float]
+    y0: float
+    y1: float
+    normal: tuple[float, float]
+    depth: float = 0.0
+
+
+@dataclass
+class Enter:
+    """An enterable building (W9-3): its outer walls ``wall`` thick, the storeys' spans (world
+    y) where windows go through, the top ceiling (above it the building stays closed), holes in
+    the keep's platform (the stairwell) and the dungeon's door at the keep's foot."""
+
+    wall: float
+    spans: list[tuple[float, float]]
+    top: float
+    holes: list[tuple[float, float, float, float]] = field(default_factory=list)
+    verlies: bool = False
+
+    def through(self, w: WOpen) -> float | None:
+        if w.kind == "door" or any(a - 0.01 <= w.y0 and w.y1 <= b + 0.01 for a, b in self.spans):
+            return self.wall
+        return None
+
+
+def slab(shape: Shape, lo: Vec3, hi: Vec3, gaps: Sequence[tuple[float, float, float, float]],
+         along_x: bool) -> None:  # fmt: skip
+    """A wall's collision box with gaps (doors: ``(a0, a1, y0, y1)`` along its long axis): the
+    pieces beside each gap and above it."""
+    a_lo, a_hi = (lo[0], hi[0]) if along_x else (lo[2], hi[2])
+    cuts = sorted(g for g in gaps if g[1] > a_lo and g[0] < a_hi)
+
+    def put(a0: float, a1: float, y0: float, y1: float) -> None:
+        if a1 - a0 < 1e-3 or y1 - y0 < 1e-3:
+            return
+        if along_x:
+            shape.body_box((a0, y0, lo[2]), (a1, y1, hi[2]))
+        else:
+            shape.body_box((lo[0], y0, a0), (hi[0], y1, a1))
+
+    a = a_lo
+    for g0, g1, gy0, gy1 in cuts:
+        put(a, g0, lo[1], hi[1])
+        put(g0, g1, lo[1], gy0)
+        put(g0, g1, gy1, hi[1])
+        a = g1
+    put(a, a_hi, lo[1], hi[1])
+
+
+def rects_minus(r: tuple[float, float, float, float],
+                holes: Sequence[tuple[float, float, float, float]],
+                ) -> list[tuple[float, float, float, float]]:  # fmt: skip
+    """The rectangle ``r`` (x0, z0, x1, z1) without the axis-aligned ``holes``, as rectangles
+    (rows of cells between all the edges, merged along x)."""
+    x0, z0, x1, z1 = r
+    hs = [(max(h[0], x0), max(h[1], z0), min(h[2], x1), min(h[3], z1)) for h in holes]
+    hs = [h for h in hs if h[2] - h[0] > 1e-6 and h[3] - h[1] > 1e-6]
+    if not hs:
+        return [r]
+    xs = sorted({x0, x1, *(h[0] for h in hs), *(h[2] for h in hs)})
+    zs = sorted({z0, z1, *(h[1] for h in hs), *(h[3] for h in hs)})
+    out = []
+    for za, zb in zip(zs, zs[1:], strict=False):
+        zm = (za + zb) / 2
+        run: float | None = None
+        for xa, xb in zip(xs, xs[1:], strict=False):
+            xm = (xa + xb) / 2
+            free = not any(h[0] < xm < h[2] and h[1] < zm < h[3] for h in hs)
+            if free and run is None:
+                run = xa
+            elif not free and run is not None:
+                out.append((run, za, xa, zb))
+                run = None
+        if run is not None:
+            out.append((run, za, xs[-1], zb))
+    return out
+
+
+def door_gaps(log: Sequence[WOpen], along_x: bool, at: float, tol: float = 0.05,
+              ) -> list[tuple[float, float, float, float]]:  # fmt: skip
+    """The doors of ``log`` in the wall whose outer face lies at x (or z) = ``at``."""
+    out = []
+    for w in log:
+        if w.kind != "door":
+            continue
+        across = w.a[1] if along_x else w.a[0]
+        if abs(across - at) > tol:
+            continue
+        lo, hi = sorted((w.a[0], w.b[0]) if along_x else (w.a[1], w.b[1]))
+        out.append((lo, hi, w.y0, w.y1))
+    return out
 
 
 # --- shapes ---------------------------------------------------------------------------------
@@ -141,6 +245,10 @@ class Shape:
     origin: Vec3
     builders: dict[str, _Builder] = field(default_factory=dict)
     collision: list[CollisionPart] = field(default_factory=list)
+    # W9-3, enterable buildings: how deep an opening goes through its wall (None: recessed as
+    # before), and the openings that go through (for the rooms' inner faces)
+    through: Callable[[WOpen], float | None] | None = None
+    log: list[WOpen] = field(default_factory=list)
 
     def b(self, material: str) -> _Builder:
         if material not in MATERIALS:
@@ -218,6 +326,22 @@ class Shape:
         if lod == 0:
             _wall(self.b(material), f, outline, list(holes))
             for op in holes:
+                deep = None
+                if self.through is not None:
+                    pa, pb = f.point(op.u, op.v), f.point(op.u + op.w, op.v)
+                    w = WOpen(op.kind, (pa[0], pa[2]), (pb[0], pb[2]), pa[1], pa[1] + op.h,
+                              (f.nx, f.nz))  # fmt: skip
+                    deep = self.through(w)
+                    if deep is not None:
+                        self.log.append(replace(w, depth=deep))
+                if deep is not None:  # through the wall: doors open, windows a glass pane
+                    _reveal(self.b(reveal or material), f, op, deep, panel=False)
+                    if op.kind == "window" and op.w >= SLIT_MAX_W:
+                        u0, u1, v0, v1 = op.u, op.u + op.w, op.v, op.v + op.h
+                        quad = [f.point(u0, v0, -deep / 2), f.point(u1, v0, -deep / 2),
+                                f.point(u1, v1, -deep / 2), f.point(u0, v1, -deep / 2)]  # fmt: skip
+                        self.b("glass").polygon(quad, [(0.0, 0.0)] * 4, f.n3())
+                    continue
                 pane = self.b("boards" if op.kind == "door" else "dark")
                 _reveal(self.b(reveal or material), f, op, depth, pane=pane)
         else:
@@ -263,6 +387,10 @@ class Shape:
             mesh = b.mesh()
             uv = world_uvs(mesh.positions.astype(np.float64) + o, mesh.normals.astype(np.float64))
             mesh = replace(mesh, uvs=uv.astype(np.float32))
+            if material == "glass":  # seen from both sides: from the court and the room
+                out.append(Primitive("window_glass", (*colour, 1.0), mesh, extras=dict(GLASS),
+                                     double_sided=True))  # fmt: skip
+                continue
             prim = Primitive(material, (*colour, 1.0), mesh)
             out.append(textured(prim, folder, kind=kind) if kind else prim)
         return out
@@ -285,6 +413,7 @@ class Output:
     components: dict[str, Any] | None = None
     place: Vec3 | None = None  # the vob's position when not the origin (models round 0)
     banner: tuple[float, float] | None = None  # a banner model: its cloth's width and length
+    decal: tuple[str, float, float] | None = None  # W9-3: a picture (texture, width, height)
 
     @property
     def origin(self) -> Vec3:
@@ -478,7 +607,7 @@ def build_portcullis(c: dict[str, Any], ring: Ring, rules: Rules) -> Output:
 # --- keep -----------------------------------------------------------------------------------
 
 
-def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
+def build_keep(k: dict[str, Any], level: float, lod: int, enter: Enter | None = None) -> Shape:
     """The keep: Buckelquader on a battered plinth, slits, a crenellated platform, the high
     entrance on the court side (``entranceSide``) with a wooden landing."""
     cx, cz = float(k["center"][0]), float(k["center"][1])
@@ -489,8 +618,11 @@ def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
     h = size / 2
     base = level - 0.6
     shape = Shape((cx, base, cz))
+    if enter is not None and lod == 0:
+        shape.through = enter.through
     x0, x1, z0, z1 = cx - h, cx + h, cz - h, cz + h
     plinth = 0.35
+    vd = 0.55 if enter is not None and enter.verlies else 0.0  # the dungeon's door, half width
     # plinth: a battered band round the foot
     pts = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
     out_pts = [
@@ -500,9 +632,21 @@ def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
         (x0 - plinth, z1 + plinth),
     ]
     py = level + 1.0
+    bands = []
     for i in range(4):
         a, b = out_pts[i], out_pts[(i + 1) % 4]
         ia, ib = pts[i], pts[(i + 1) % 4]
+        if i == 0 and vd > 0:  # north: the band stops at the dungeon's door
+            bands += [(a, (cx - vd, a[1]), ia, (cx - vd, ia[1])),
+                      ((cx + vd, a[1]), b, (cx + vd, ib[1]), ib)]  # fmt: skip
+            for sx in (cx - vd, cx + vd):  # the cut faces the door's jambs
+                sgn = 1.0 if sx < cx else -1.0
+                shape.poly("bossage", [(sx, base, z0 - plinth), (sx, base, z0),
+                                       (sx, py, z0), (sx, level + 0.4, z0 - plinth)],
+                           (sgn, 0.0, 0.0))  # fmt: skip
+        else:
+            bands.append((a, b, ia, ib))
+    for a, b, ia, ib in bands:
         nx, nz = (b[1] - a[1]), -(b[0] - a[0])
         ln = math.hypot(nx, nz)
         want = (nx / ln, 0.0, nz / ln)
@@ -549,6 +693,8 @@ def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
                 holes.append(Opening("window", u, v, slit_w, slit_h))
         if key == side:
             holes.append(Opening("door", size / 2 - 0.6, entrance - (py - level), 1.2, 2.2))
+        if key == "n" and vd > 0:  # W9-3: the dungeon's door at the court, through the plinth
+            holes.append(Opening("door", size / 2 - vd, level - py, 2 * vd, 2.1))
         outline = [(0.0, 0.0), (size, 0.0), (size, hgt), (0.0, hgt)]
         shape.facade("bossage", a, b, nrm, py, outline, holes, lod, depth=0.6)
     # the platform: the parapet's top, its inner faces, the floor
@@ -580,11 +726,17 @@ def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
             ],
             want,
         )
-    shape.poly(
-        "stone",
-        [(ix0, platform, iz0), (ix1, platform, iz0), (ix1, platform, iz1), (ix0, platform, iz1)],
-        (0.0, 1.0, 0.0),
-    )
+    for rx0, rz0, rx1, rz1 in rects_minus((ix0, iz0, ix1, iz1), enter.holes if enter else []):
+        shape.poly(
+            "stone",
+            [
+                (rx0, platform, rz0),
+                (rx1, platform, rz0),
+                (rx1, platform, rz1),
+                (rx0, platform, rz1),
+            ],
+            (0.0, 1.0, 0.0),
+        )
     # merlons (lod 0 and 1): along each side, the corners solid
     if lod < 2:
         mw, gap = 1.0, 0.75
@@ -652,9 +804,30 @@ def build_keep(k: dict[str, Any], level: float, lod: int) -> Shape:
                     max(mid[1], cz_l + nz * depth_l / 2) + abs(uz) * half_w + 0.05,
                 ),
             )
-    if lod == 0:
+    if lod == 0 and enter is not None:  # hollow: four walls, the dungeon's floor, the platform
+        t = enter.wall
+        gaps_n = door_gaps(shape.log, True, z0)
+        if vd > 0:
+            shape.body_box((x0 - plinth, base, z0 - plinth), (cx - vd, level + 0.4, z0))
+            shape.body_box((cx + vd, base, z0 - plinth), (x1 + plinth, level + 0.4, z0))
+        else:
+            shape.body_box((x0 - plinth, base, z0 - plinth), (x1 + plinth, level + 0.4, z0))
+        shape.body_box((x0 - plinth, base, z1), (x1 + plinth, level + 0.4, z1 + plinth))
+        shape.body_box((x0 - plinth, base, z0), (x0, level + 0.4, z1))
+        shape.body_box((x1, base, z0), (x1 + plinth, level + 0.4, z1))
+        slab(shape, (x0, base, z0), (x1, platform, z0 + t), gaps_n, True)
+        slab(shape, (x0, base, z1 - t), (x1, platform, z1), door_gaps(shape.log, True, z1), True)
+        slab(shape, (x0, base, z0 + t), (x0 + t, platform, z1 - t),
+             door_gaps(shape.log, False, x0), False)  # fmt: skip
+        slab(shape, (x1 - t, base, z0 + t), (x1, platform, z1 - t),
+             door_gaps(shape.log, False, x1), False)  # fmt: skip
+        shape.body_box((x0 + t, base, z0 + t), (x1 - t, level + 0.02, z1 - t))
+        for rx0, rz0, rx1, rz1 in rects_minus((x0 + t, z0 + t, x1 - t, z1 - t), enter.holes):
+            shape.body_box((rx0, platform - 0.3, rz0), (rx1, platform, rz1))
+    elif lod == 0:
         shape.body_box((x0 - plinth, base, z0 - plinth), (x1 + plinth, level + 0.4, z1 + plinth))
         shape.body_box((x0, base, z0), (x1, platform, z1))
+    if lod == 0:
         for a0, a1, b0, b1 in (
             (x0, x1, z0, iz0),
             (x0, x1, iz1, z1),
@@ -685,6 +858,7 @@ class Hall:
     turret: bool = False  # a bell turret on the west end of the ridge
     door_w: float = 1.4
     gable_windows: bool = True
+    door_h: float | None = None  # W9-3: the door's height (a door mob fits); else by the floors
 
     @classmethod
     def load(cls, key: str, d: dict[str, Any]) -> Hall:
@@ -705,6 +879,7 @@ class Hall:
             bool(d.get("turret", False)),
             float(d.get("doorW", 1.4)),
             bool(d.get("gableWindows", True)),
+            None if d.get("doorH") is None else float(d["doorH"]),
         )
 
     @property
@@ -731,13 +906,15 @@ def _spread(width: float, count: int, avoid: tuple[float, float] | None, w: floa
     return out
 
 
-def build_hall(hall: Hall, level: float, lod: int) -> Shape:
+def build_hall(hall: Hall, level: float, lod: int, enter: Enter | None = None) -> Shape:
     """A hall with a gable roof (ridge along x): stone ground floor, upper floors in stone or
     half-timbered, door and windows on the court side, windows in the gables, eaves on the wall
     side without overhang (the wall walk passes there), a chimney, an apse and a bell turret."""
     x0, z0, x1, z1 = hall.rect
     base = level - 0.5
     shape = Shape(((x0 + x1) / 2, base, (z0 + z1) / 2))
+    if enter is not None and lod == 0:
+        shape.through = enter.through
     eave = level + hall.eave
     depth = z1 - z0
     rise = math.tan(math.radians(hall.roof_deg)) * depth / 2
@@ -755,7 +932,8 @@ def build_hall(hall: Hall, level: float, lod: int) -> Shape:
     door_u = (
         hall.door_u if hall.court == "n" else width - hall.door_u
     )  # from the left seen from outside
-    door = Opening("door", door_u - hall.door_w / 2, gy, hall.door_w, 2.5 if not timber else 2.2)
+    door_h = hall.door_h if hall.door_h is not None else (2.5 if not timber else 2.2)
+    door = Opening("door", door_u - hall.door_w / 2, gy, hall.door_w, door_h)
     win_w, win_h = (0.7, 1.1) if not hall.twin else (0.55, 1.5)
     ground_wins = [
         Opening("window", u, gy + 1.3, 0.6, 0.9)
@@ -919,8 +1097,18 @@ def build_hall(hall: Hall, level: float, lod: int) -> Shape:
             p, q = cs[i], cs[(i + 1) % 4]
             want = ((p[0] + q[0]) / 2 - tx, 0.6, (p[1] + q[1]) / 2 - zc)
             shape.poly("roof", [(p[0], ty + 2.2, p[1]), (q[0], ty + 2.2, q[1]), apex], want)
-    if lod == 0:
+    if lod == 0 and enter is not None:  # hollow: the outer walls, the closed attic over the rooms
+        t = enter.wall
+        slab(shape, (x0, base, z0), (x1, eave, z0 + t), door_gaps(shape.log, True, z0), True)
+        slab(shape, (x0, base, z1 - t), (x1, eave, z1), door_gaps(shape.log, True, z1), True)
+        slab(shape, (x0, base, z0 + t), (x0 + t, eave, z1 - t), door_gaps(shape.log, False, x0),
+             False)  # fmt: skip
+        slab(shape, (x1 - t, base, z0 + t), (x1, eave, z1 - t), door_gaps(shape.log, False, x1),
+             False)  # fmt: skip
+        shape.body_box((x0 + t, enter.top, z0 + t), (x1 - t, eave, z1 - t))
+    elif lod == 0:
         shape.body_box((x0, base, z0), (x1, eave, z1))
+    if lod == 0:
         shape.prism(
             [(x0, eave, z0), (x1, eave, z0), (x1, eave, z1), (x0, eave, z1)],
             [
@@ -1305,6 +1493,21 @@ class Castle:
     outputs: list[Output]
     waypoints: dict[str, Any]
     stats: dict[str, Any]
+    vobs: list[dict[str, Any]] = field(default_factory=list)  # W9-3: mobs, props, lights inside
+    zones: list[dict[str, Any]] = field(default_factory=list)  # W9-3: the rooms' indoor zones
+
+
+def decal_primitives(tex: str, width: float, height: float) -> list[Primitive]:
+    """A picture (the castle's arms): a quad facing +Z, its foot's middle at the origin, the
+    texture's alpha cut out (MASK)."""
+    hw = width / 2
+    pos = np.array([(-hw, 0.0, 0.0), (hw, 0.0, 0.0), (hw, height, 0.0), (-hw, height, 0.0)],
+                   dtype=np.float32)  # fmt: skip
+    nrm = np.tile(np.array([0.0, 0.0, 1.0], dtype=np.float32), (4, 1))
+    uvs = np.array([(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)], dtype=np.float32)
+    idx = np.array([0, 1, 2, 0, 2, 3], dtype=np.uint32)
+    return [Primitive("arms", (1.0, 1.0, 1.0, 1.0), MeshData(pos, nrm, uvs, idx), (tex, ""),
+                      alpha_cutoff=0.5)]  # fmt: skip
 
 
 def build_castle(
@@ -1328,11 +1531,53 @@ def build_castle(
     ring = build_ring(c, rules, height, footprints)
     outputs = list(ring.outputs)
     outputs.append(build_portcullis(c, ring, rules))
-    outputs.append(Output("bergfried", "keep", [build_keep(k, level, lod) for lod in range(3)]))
+    prefix = spec.data["road"].get("waypointPrefix", "WP_LEO_BURGWEG")
+    wp = patrol_points(ring, c, level, f"{prefix}_PLATEAU", rules)
+    ins = c.get("inside")  # W9-3: the rooms
+    if ins:
+        from gothar_worldgen import burg_inside as bi
+
+        plan = bi.InsidePlan()
+        bi.court_points(plan, ins.get("courtPoints", []), level)
+    if ins and k.get("inside"):
+        keep_in = bi.keep_enter(k, level)
+        keep_levels = [build_keep(k, level, lod, keep_in) for lod in range(3)]
+        bi.build_keep_inside(plan, k, level, keep_levels[0].log)
+        if k["inside"].get("gallery"):
+            ring_y = max(p["pos"][1] for p in wp["points"]
+                         if p["name"].startswith("WP_BURG_PATROL_RING"))  # fmt: skip
+            bi.build_gallery(plan, k, level, ring_y)
+    else:
+        keep_levels = [build_keep(k, level, lod) for lod in range(3)]
+    outputs.append(Output("bergfried", "keep", keep_levels))
     for h in halls:
-        outputs.append(
-            Output(f"halle_{h.key}", "hall", [build_hall(h, level, lod) for lod in range(3)])
-        )
+        hs = ins.get("halls", {}).get(h.key) if ins else None
+        if hs:
+            enter = bi.hall_enter(h, hs, level)
+            levels = [
+                build_hall(h, level, 0, enter),
+                *(build_hall(h, level, lod) for lod in (1, 2)),
+            ]
+            bi.build_hall_inside(plan, h, hs, level, levels[0].log)
+        else:
+            levels = [build_hall(h, level, lod) for lod in range(3)]
+        outputs.append(Output(f"halle_{h.key}", "hall", levels))
+    if ins:
+        for key, sp in ins.get("sheds", {}).items():
+            bi.build_shed(plan, key, sp, level)
+        for f in ins.get("court", []):
+            plan.fp(str(f["type"]), str(f.get("room", "HOF")), float(f["at"][0]), level,
+                    float(f["at"][1]), bi._unit(f["face"]))  # fmt: skip
+        for yard in ins.get("yards", {}).values():
+            bi.build_yard(plan, str(yard["name"]), yard, level)
+        outputs += plan.outputs
+        arms = ins.get("arms")
+        if arms:
+            outputs.append(Output("wappen", "decal_model", [Shape((0.0, 0.0, 0.0))], category=None,
+                                  decal=(bi.ARMS_TEX, float(arms[0]), float(arms[1]))))  # fmt: skip
+        wp["points"] += plan.points
+        wp["edges"] += plan.edges
+        wp["freepoints"] = plan.freepoints
     # banners: the cloth (figuren), its rod; placed on the faces named in the data
     banners = c.get("banners", {})
     sizes = {name: (float(v[0]), float(v[1])) for name, v in banners.get("sizes", {}).items()}
@@ -1372,8 +1617,6 @@ def build_castle(
         ):
             key = f"reben_{cx}_{cz}".replace("-", "m")
             outputs.append(Output(key, "vines", levels, category=None))
-    prefix = spec.data["road"].get("waypointPrefix", "WP_LEO_BURGWEG")
-    wp = patrol_points(ring, c, level, f"{prefix}_PLATEAU", rules)
     wp["banners"] = places
     stats = {
         "level": level,
@@ -1386,6 +1629,10 @@ def build_castle(
         "vineM": round(sum(LineString([(p[0], p[2]) for p in r]).length for r in rows), 1),
         "waypoints": len(wp["points"]),
     }
+    if ins:
+        stats.update(rooms=len(plan.rooms), insideVobs=len(plan.vobs),
+                     freepoints=len(plan.freepoints), zones=len(plan.zones))  # fmt: skip
+        return Castle(outputs, wp, stats, plan.vobs, plan.zones)
     return Castle(outputs, wp, stats)
 
 
@@ -1400,6 +1647,9 @@ def write_castle(castle: Castle, out_dir: Path, vfs_dir: str) -> dict[str, Any]:
             bw, bl = o.banner
             prims = banner_primitives(o.levels[0], bw, bl)
             parts: list[Part] = []
+        elif o.decal is not None:
+            prims = decal_primitives(*o.decal)
+            parts = []
         else:
             prims = o.levels[0].primitives()
             parts = [
@@ -1420,7 +1670,7 @@ def write_castle(castle: Castle, out_dir: Path, vfs_dir: str) -> dict[str, Any]:
         models[o.key] = mesh
         for i, lv in enumerate(o.levels):
             tris[i] += lv.triangles
-        if o.kind == "banner_model":
+        if o.kind in ("banner_model", "decal_model"):
             continue
         pos = o.origin
         e: dict[str, Any] = {
@@ -1462,13 +1712,43 @@ def write_castle(castle: Castle, out_dir: Path, vfs_dir: str) -> dict[str, Any]:
         collision=sum(len(o.levels[0].collision) for o in castle.outputs),
     )
     waypoints = {k: v for k, v in castle.waypoints.items() if k != "banners"}
-    return {
+    out: dict[str, Any] = {
         "format": INDEX_FORMAT,
         "version": INDEX_VERSION,
         "entries": entries,
         "waypoints": waypoints,
         "stats": stats,
     }
+    if castle.vobs:  # W9-3: what stands in the rooms (the arms' model by its file)
+        out["vobs"] = [dict(v, mesh=models["wappen"]) if v.get("mesh") == "ARMS" else v
+                       for v in castle.vobs]  # fmt: skip
+    if castle.zones:
+        out["zones"] = castle.zones
+    return out
+
+
+def roofed(data_dir: Path) -> list[dict[str, Any]]:
+    """The castle's enterable buildings as footprints (W9-3; for the grass mask: no grass grows
+    through their floors): the halls with rooms, the keep, the sheds."""
+    spec = Spec.load(data_dir)
+    c = spec.castle if spec is not None else None
+    if c is None or not c.get("inside"):
+        return []
+    out = []
+    for key, d in c["halls"].items():
+        if key in c["inside"].get("halls", {}):
+            x0, z0, x1, z1 = (float(v) for v in d["rect"])
+            out.append({"footprint": [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]})
+    k = spec.data["keep"]  # type: ignore[union-attr]
+    if k.get("inside"):
+        h = float(k["sizeM"]) / 2
+        cx, cz = float(k["center"][0]), float(k["center"][1])
+        out.append({"footprint": [[cx - h, cz - h], [cx + h, cz - h], [cx + h, cz + h],
+                                  [cx - h, cz + h]]})  # fmt: skip
+    for sh in c["inside"].get("sheds", {}).values():
+        x0, z0, x1, z1 = (float(v) for v in sh["rect"])
+        out.append({"footprint": [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]})
+    return out
 
 
 def write_index(path: Path, index: dict[str, Any]) -> None:

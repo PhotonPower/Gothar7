@@ -256,6 +256,13 @@ def assemble(
                               mesh=e["mesh"], category=e.get("category"))  # fmt: skip
             if e.get("components"):
                 fresh[vid]["components"] = e["components"]
+        for m in burg.get("vobs", []):  # W9-3: mobs, props and lights in the rooms
+            vid = ids.get(m["key"], floor)
+            v = _vob(vid, m.get("type", "mob"), m["name"], m["pos"], group, rot=m["rot"],
+                     mesh=m.get("mesh"), category=m.get("category"))  # fmt: skip
+            if m.get("components"):
+                v["components"] = m["components"]
+            fresh[vid] = v
 
     if outdoor:
         # Lanes and yards (W6, outdoor.json): plain mesh vobs, deco (culled when small).
