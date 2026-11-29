@@ -52,6 +52,18 @@ volume = 0.75
 segments = ["music/dungeon_std.wav"]
 transition = "end"
 
+# --- Burg Engelberg (W9; Musik-Zone BURG legt welt an): Tag und Nacht; Platzhalter ---------------------------
+[theme.BURG]
+bpm = 96
+beats = 4
+volume = 0.8
+[theme.BURG.std.day]
+segments = ["music/burg_std_day.wav"]
+transition = "end"
+[theme.BURG.std.ngt]
+segments = ["music/burg_std_ngt.wav"]
+transition = "end"
+
 # --- Gemeinsam: Bedrohung und Kampf für jedes Thema ohne eigene --------------------------------------------
 # Eine Menge kann ihr eigenes Tempo haben (bpm, beats); die Taktgrenzen folgen dem Segment, das gerade spielt.
 [theme.common]

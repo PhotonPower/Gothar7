@@ -117,6 +117,7 @@ bool Engine::startNpcMob(Creature& c, std::string_view type, f32 radius, std::st
         out.y = 0.0f;
         const Vec3 goal =
             glm::length(out) > 1e-3f ? c.mob->feet + glm::normalize(out) * kApproachMargin : c.mob->feet;
+        c.mob->cameFrom = c.position;
         if (auto sent = npcGoToPosition(c.id, goal, "mob", false); !sent)
         {
             G7_LOG_WARN("engine", "{}: {}", c.species, sent.error().message);
@@ -284,6 +285,19 @@ void Engine::releaseNpcMob(Creature& c)
     {
         c.body->teleport(c.mob->feet); // standing at the slot, free of the mob (variant A)
         c.position = c.positionBefore = c.body->feet();
+        // The way on starts a little outside the slot, where the approach ended (W9 castle: beds and benches
+        // close to the slot leave no walkable line from it).
+        c.mobExit.clear();
+        Vec3 out = c.mob->feet - Vec3(mobRestMatrix(world::VobId{c.mob->vob})[3]);
+        out.y = 0.0f;
+        if (glm::length(out) > 1e-3f)
+        {
+            c.mobExit.push_back(c.mob->feet + glm::normalize(out) * kApproachMargin);
+        }
+        if (c.mob->cameFrom)
+        {
+            c.mobExit.push_back(*c.mob->cameFrom);
+        }
     }
     c.mob.reset();
 }

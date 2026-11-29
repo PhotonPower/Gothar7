@@ -50,6 +50,8 @@ constexpr u32 kMaxReplans = 3;          ///< then give up
 /// shortcut out of a doorway past the jamb's corner jammed the capsule there, and the same shortcut again
 /// after it).
 constexpr f32 kStrictLine = 3.0f;
+constexpr f32 kWalkOnDistance =
+    12.0f;                          ///< m: a cut-off walk goes on to its next point first (W9 castle stairs)
 constexpr f32 kCloseEnough = 1.2f;  ///< stuck this near the goal (something stands on it): arrived
 constexpr f32 kNpcWalkSpeed = 1.6f; ///< m/s without blend points in the graph
 constexpr f32 kNpcRunSpeed = 4.5f;
@@ -171,9 +173,40 @@ Result<void> Engine::npcGoToPosition(u32 id, const Vec3& goal, std::string_view 
         return Error{std::format("creature {} cannot walk (no NPC)", id)};
     }
     const bool strict = std::exchange(m_strictRoute, false);
-    auto route =
-        m_waynet.route(c->position, goal, [this, strict](const Vec3& a, const Vec3& b)
-                       { return (!strict || glm::length(b - a) <= kStrictLine) && walkableLine(a, b); });
+    const auto walkable = [this, strict](const Vec3& a, const Vec3& b)
+    { return (!strict || glm::length(b - a) <= kStrictLine) && walkableLine(a, b); };
+    auto route = m_waynet.route(c->position, goal, walkable);
+    std::optional<Vec3> walkOn = std::exchange(c->walkOn, std::nullopt);
+    if (c->route && c->routeIndex < c->route->points.size())
+    {
+        walkOn = c->route->points[c->routeIndex];
+    }
+    if (!route && walkOn && glm::length(*walkOn - c->position) < kWalkOnDistance)
+    {
+        // A new goal while walking, where no line is walkable (on a steep stair, W9 castle: its slope is over
+        // the walkable limit, its edge in the waynet is not): first on to the point it was walking to, then
+        // the new way.
+        route = m_waynet.route(*walkOn, goal, walkable);
+        if (route)
+        {
+            route->points.insert(route->points.begin(), *walkOn);
+        }
+    }
+    const std::vector<Vec3> exit = std::exchange(c->mobExit, {});
+    if (!route && !exit.empty() && glm::length(exit.front() - c->position) < 1.0f)
+    {
+        // Just stood up from a mob, touching it, maybe behind furniture: back out the way it came (the step
+        // off the slot, then to where it set off), and on from the first of these points a way starts at.
+        for (usize i = 0; i < exit.size() && !route; ++i)
+        {
+            route = m_waynet.route(exit[i], goal, walkable);
+            if (route)
+            {
+                route->points.insert(route->points.begin(), exit.begin(),
+                                     exit.begin() + static_cast<std::ptrdiff_t>(i) + 1);
+            }
+        }
+    }
     if (!route)
     {
         return Error{std::format("no way from ({:.1f}, {:.1f}, {:.1f}) to \"{}\"", c->position.x,

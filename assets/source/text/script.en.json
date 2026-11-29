@@ -1514,6 +1514,12 @@
       "context": "items/tools.lua",
       "status": "entwurf"
     },
+    "it_key_burg_verlies.name": {
+      "de": "Schlüssel zum Verlies",
+      "text": "Key to the dungeon",
+      "context": "items/tools.lua",
+      "status": "entwurf"
+    },
     "it_key_chest_hut.name": {
       "de": "Truhenschlüssel",
       "text": "Chest Key",
@@ -1788,6 +1794,12 @@
       "de": "Wein",
       "text": "Wine",
       "context": "items/food.lua",
+      "status": "entwurf"
+    },
+    "mob_burg_door_verlies.name": {
+      "de": "Verliestür",
+      "text": "Dungeon door",
+      "context": "mobs/engelberg.lua",
       "status": "entwurf"
     },
     "mob_camp_anvil.name": {
