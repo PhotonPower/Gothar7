@@ -22,3 +22,11 @@ Item "it_letter_council" {
     value = 0,
     text = "An den Rat der Stadt Leonberg,\n\ndas Lager am Waldrand bittet um Salz und Eisen für den Winter. Der Überbringer ist ein Mann, dem man trauen kann.\n\n- Der Vogt",
 }
+
+-- Burg Engelberg: Herrn Konrads Brief an den Vogt (quests/engelberg_letter.lua).
+Item "it_letter_engelberg" {
+    name = "Brief mit dem Engelsiegel",
+    category = "document",
+    value = 0,
+    text = "Reinhard,\n\nmeine Wachen sehen seit sieben Nächten Feuer im Wald westlich der Stadt, immer an derselben Stelle. Köhler sind es nicht. Schick ein paar Männer hin, ehe sie näher kommen.\n\n- Konrad von Engelberg",
+}

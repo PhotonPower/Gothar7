@@ -41,3 +41,12 @@ Guilds.kristallkrebs = { name = "Kristallkrebse" }
 Guilds.kellermutter = { name = "Kellermutter" }
 Guilds.beinhauswart = { name = "Beinhauswarte" }
 Guilds.brunnenmolch = { name = "Brunnenmolche" }
+
+-- Die Wachen der Burg Engelberg (Burgwache): Kameraden der Stadtwache, den Bürgern und Bauern freundlich gesinnt,
+-- den Ausgestoßenen feindlich. Zum Helden neutral wie die Stadtwache (Gilden-Tabelle; Ärger nach ai/attitudes.lua).
+Guilds.castle_guard = { name = "Burgwache" }
+Attitudes.castle_guard = { guard = "friendly", citizen = "friendly", farmer = "friendly", outcast = "hostile" }
+Attitudes.guard.castle_guard = "friendly"
+Attitudes.citizen.castle_guard = "friendly"
+Attitudes.farmer.castle_guard = "friendly"
+Attitudes.outcast.castle_guard = "hostile"

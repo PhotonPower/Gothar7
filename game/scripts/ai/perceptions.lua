@@ -18,8 +18,10 @@ local function guild_of(npc)
     return instance("Npc", npc).guild
 end
 
+--- Wachen: die Stadtwache und die Burgwache (Engelberg).
 local function is_guard(npc)
-    return guild_of(npc) == "guard"
+    local guild = guild_of(npc)
+    return guild == "guard" or guild == "castle_guard"
 end
 
 --- Wer bei Gefahr wegläuft statt mitzumachen: Bauern und Ausgestoßene niedriger Stufe (C2).
