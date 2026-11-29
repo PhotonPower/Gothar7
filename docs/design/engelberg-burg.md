@@ -217,8 +217,7 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 - Zonen `indoor` `LEO_BURG_<RAUM>_INNEN` je Raum (Bergfried `LEO_BURG_BERGFRIED_<GESCHOSS>_INNEN`, Schmiede
   `LEO_BURG_SCHMIEDE_INNEN`); `daylight`: Verlies 0,05, Bergfried 0,15 (Scharten), Gesindestube 0,2 (ohne Fenster),
   Schmiede 1,0 (offen). Ambiente (`sound_zones.json` `rooms`): Küche `schloss_kueche`, Verlies `keller_gewoelbe`,
-  Schmiede `schmiede_esse`. Musik: die Burg bleibt wie das Umland ohne Musik-Zone (ein Thema `BURG` müsste engine
-  anlegen).
+  Schmiede `schmiede_esse`. Musik: seit W9-4 die Zone `BURG` (Abschnitt 6).
 
 ### 5.4 Wegnetz und Freepoints (Vertrag mit engine für die Routinen, W9-4)
 - Je Raum ein Routinen-Ort `WP_BURG_<RAUM>` (weitere Punkte `WP_BURG_<RAUM>_<n>`), ein Punkt in jedem Durchgang
@@ -260,8 +259,24 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 - Prüfung: Autopilot Markt → Rittersaal, Hof → Wehrplatte und zurück, Rundgang durch alle Räume ohne Hänger und
   ohne Sturz; Kemenate, Verlies und Falltür mit geöffneten Türen (Probe-Kopie der Welt).
 
-## 6. Offene Punkte
+## 6. W9-4 Leben (Nachträge, Koordinator 2026-11-29)
+- **Ausstattung**: Rittersaal mit Leuchtern auf allen Tischen der Tafel, Läufern vom Eingang zur Tafel, einer
+  Anrichte (`counter`) neben dem Kamin, einem zweiten Waffenbrett, weiteren Wandteppichen und drei Bannern
+  (zwei neben dem Wappen über dem Kamin, eines an der Hofseite); Kemenate mit Teppich, Wandteppich, zweiter Truhe,
+  einem Leuchter mit Kerze auf dem Waschtisch und einem Banner. Die Banner nutzen das Tuch aus 4.5
+  (`banners.places`, `topM` über dem Hof).
+- **Musik**: Zone `music` `BURG` über dem Plateau mit Zwinger (`sound_zones.json` `areas`, Thema von engine #545).
+- **Verlies**: die Tür ist die Mob-Instanz `mob_burg_door_verlies` der Skripte (Schloss und Schlüssel, engine #545;
+  `keep.inside.verliesDoor`).
+- **Wegnetz**: Wachstube `WP_BURG_WACHSTUBE_2/_3` westlich der Tafel zu den drei Betten; Gesindestube
+  `WP_BURG_GESINDESTUBE_2/_3` beiderseits des Tischs (die Plätze am Tisch waren vom Raumpunkt aus nicht frei zu
+  erreichen). Ein Autopilot erreicht alle Bett- und Tischplätze.
+- **Winde des Fallgatters**: Haspel mit Trommel, zwei Kurbeln und Kette hinauf ins Torhaus an der Hofseite des
+  Torhauses südlich der Durchfahrt (`winde.glb`); Mob `lever` `LEVER_BURG_TOR_WINDE` mit `targets`
+  [`GATE_LEO_BURG_TOR`], `toggle` (`inside.winch`).
+
+## 7. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).
-- Winde des Fallgatters, Wachgänge und Routinen (W9-4); Stall; abschließbare Verliestür (Mob-Instanz, engine).
+- Stall; Weinberg-Staffeln.
 - Die Bewohner Teil 1 (ohne Innenräume) stehen in `docs/modules/ai.md` „Burg Engelberg“ (engine, #543); Teil 2
   (Innen-Routinen) nutzt die Orte aus 5.4.

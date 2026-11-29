@@ -115,6 +115,9 @@ def sound_zones(spec: dict[str, Any], half_extent: float, town_ring: Sequence[Se
         out.append(box_zone("ambient", amb["wall"], (mx, wall_y(mx, mz) + band / 2, mz),
                             (math.dist((a.x, a.y), (b.x, b.y)) / 2, band / 2,
                              float(spec["wallHalfM"])), yaw))  # fmt: skip
+    for a in spec.get("areas", []):  # W9-4: e.g. the castle's music over its plateau
+        out += area_zones(str(a["type"]), str(a["value"]), Polygon(a["polygon"]).buffer(0), 0.0,
+                          hy, cell)  # fmt: skip
     own = spec.get("rooms", {})
     for z in rooms:
         if z.get("type") == "indoor" and z.get("value") in own:
@@ -128,7 +131,8 @@ def is_sound_zone(zone: dict[str, Any], values: set[str]) -> bool:
 
 
 def sound_values(spec: dict[str, Any]) -> set[str]:
-    return {*spec["music"].values(), *spec["ambient"].values(), *spec.get("rooms", {}).values()}
+    return {*spec["music"].values(), *spec["ambient"].values(), *spec.get("rooms", {}).values(),
+            *(str(a["value"]) for a in spec.get("areas", []))}  # fmt: skip
 
 
 def with_sound_zones(world: dict[str, Any], zones: Sequence[dict[str, Any]],

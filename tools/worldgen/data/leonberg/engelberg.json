@@ -40,6 +40,7 @@
     "name": "TRAP_BURG_VERLIES",
     "at": [742.5, -119.0]
    },
+   "verliesDoor": "mob_burg_door_verlies",
    "verliesFrom": "WP_BURG_HOF_OST",
    "storeys": [
     {
@@ -492,6 +493,30 @@
      "at": [723.0, -126.1],
      "facing": [0.0, 1.0],
      "topM": 9.2
+    },
+    {
+     "size": "klein",
+     "at": [710.3, -137.1],
+     "facing": [0.0, 1.0],
+     "topM": 3.9
+    },
+    {
+     "size": "klein",
+     "at": [715.3, -137.1],
+     "facing": [0.0, 1.0],
+     "topM": 3.9
+    },
+    {
+     "size": "klein",
+     "at": [708.7, -127.1],
+     "facing": [0.0, -1.0],
+     "topM": 3.9
+    },
+    {
+     "size": "klein",
+     "at": [714.4, -137.1],
+     "facing": [0.0, 1.0],
+     "topM": 8.0
     }
    ]
   },
@@ -655,6 +680,48 @@
            "candle": false
           },
           {
+           "what": "prop:candlestick",
+           "at": [706.45, -131.9],
+           "face": [0.0, 1.0],
+           "y": 0.75
+          },
+          {
+           "what": "prop:candlestick",
+           "at": [709.65, -131.9],
+           "face": [0.0, 1.0],
+           "y": 0.75
+          },
+          {
+           "what": "prop:rug",
+           "at": [713.0, -131.9],
+           "face": [0.0, 1.0]
+          },
+          {
+           "what": "prop:rug",
+           "at": [715.7, -131.9],
+           "face": [0.0, 1.0]
+          },
+          {
+           "what": "prop:counter",
+           "wall": "n",
+           "along": 716.6
+          },
+          {
+           "what": "prop:weapon_board",
+           "wall": "e",
+           "along": -134.5
+          },
+          {
+           "what": "prop:wall_hanging",
+           "wall": "s",
+           "along": 720.0
+          },
+          {
+           "what": "prop:wall_hanging",
+           "wall": "w",
+           "along": -131.4
+          },
+          {
            "what": "mob:chest",
            "wall": "w",
            "along": -129.3
@@ -815,6 +882,28 @@
            "along": -134.0
           },
           {
+           "what": "prop:rug",
+           "at": [708.5, -132.0],
+           "face": [0.0, 1.0]
+          },
+          {
+           "what": "prop:wall_hanging",
+           "wall": "w",
+           "along": -129.0
+          },
+          {
+           "what": "mob:chest",
+           "wall": "s",
+           "along": 712.8
+          },
+          {
+           "what": "prop:candlestick",
+           "at": [709.15, -136.85],
+           "face": [0.0, 1.0],
+           "y": 0.84,
+           "light": "candle"
+          },
+          {
            "what": "light:lantern",
            "wall": "n",
            "along": 710.5
@@ -960,7 +1049,9 @@
          "name": "WACHSTUBE",
          "x": [700.1, 707.4],
          "wp": [
-          [704.2, -107.6]
+          [704.2, -107.6],
+          [702.0, -107.4],
+          [701.9, -104.3]
          ],
          "items": [
           {
@@ -1089,7 +1180,9 @@
          "daylight": 0.2,
          "windowLights": 0,
          "wp": [
-          [715.9, -106.6]
+          [715.9, -106.6],
+          [714.75, -105.5],
+          [717.05, -105.5, 0]
          ],
          "items": [
           {
@@ -1314,6 +1407,14 @@
       }
      ]
     }
+   },
+   "winch": {
+    "name": "LEVER_BURG_TOR_WINDE",
+    "at": [698.5, -123.4],
+    "face": [1.0, 0.0],
+    "targets": [
+     "GATE_LEO_BURG_TOR"
+    ]
    },
    "sheds": {
     "schmiede": {

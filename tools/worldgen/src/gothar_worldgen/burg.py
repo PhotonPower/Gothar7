@@ -1570,6 +1570,8 @@ def build_castle(
                     float(f["at"][1]), bi._unit(f["face"]))  # fmt: skip
         for yard in ins.get("yards", {}).values():
             bi.build_yard(plan, str(yard["name"]), yard, level)
+        if ins.get("winch"):  # W9-4: the portcullis' winch
+            plan.outputs.append(bi.build_winch(plan, ins["winch"], level))
         outputs += plan.outputs
         arms = ins.get("arms")
         if arms:
@@ -1670,7 +1672,7 @@ def write_castle(castle: Castle, out_dir: Path, vfs_dir: str) -> dict[str, Any]:
         models[o.key] = mesh
         for i, lv in enumerate(o.levels):
             tris[i] += lv.triangles
-        if o.kind in ("banner_model", "decal_model"):
+        if o.kind in ("banner_model", "decal_model", "winch_model"):
             continue
         pos = o.origin
         e: dict[str, Any] = {
@@ -1720,8 +1722,12 @@ def write_castle(castle: Castle, out_dir: Path, vfs_dir: str) -> dict[str, Any]:
         "stats": stats,
     }
     if castle.vobs:  # W9-3: what stands in the rooms (the arms' model by its file)
-        out["vobs"] = [dict(v, mesh=models["wappen"]) if v.get("mesh") == "ARMS" else v
-                       for v in castle.vobs]  # fmt: skip
+
+        def model(v: dict[str, Any]) -> dict[str, Any]:  # "@<key>": the model castle writes
+            m = str(v.get("mesh", ""))
+            return dict(v, mesh=models[m[1:]]) if m.startswith("@") else v
+
+        out["vobs"] = [model(v) for v in castle.vobs]
     if castle.zones:
         out["zones"] = castle.zones
     return out

@@ -148,6 +148,11 @@ def test_rooms_vobs_points_zones(built):
     assert by["LEVER_BURG_VERLIES"]["components"]["mob"]["targets"] == ["TRAP_BURG_VERLIES"]
     assert by["MOB_BURG_TUER_PALAS"]["components"]["mob"].get("open") is True
     assert "open" not in by["MOB_BURG_TUER_VERLIES"]["components"]["mob"]
+    # W9-4: the dungeon's door is the scripts' instance (lock, key); the portcullis' winch
+    assert by["MOB_BURG_TUER_VERLIES"]["components"]["mob"]["definition"] == "mob_burg_door_verlies"
+    winch = by["LEVER_BURG_TOR_WINDE"]
+    assert winch["components"]["mob"]["targets"] == ["GATE_LEO_BURG_TOR"]
+    assert winch["mesh"].endswith("winde.glb") and (tmp / "burg" / "winde.glb").is_file()
     arms = [v for v in index["vobs"] if v["name"].startswith("WAPPEN_")]
     assert arms and arms[0]["mesh"].endswith("wappen.glb")
     assert (tmp / "burg" / "wappen.glb").is_file()
@@ -215,3 +220,16 @@ def test_assemble_places_the_rooms(built):
 def test_roofed_footprints():
     feet = roofed(DATA / "leonberg")
     assert len(feet) == 7  # five halls, the keep, the forge
+
+
+def test_sound_areas_add_the_castle_music():
+    from gothar_worldgen.uses.sound import sound_values, sound_zones
+
+    spec = json.loads((DATA / "leonberg" / "sound_zones.json").read_text(encoding="utf-8"))
+    assert "BURG" in sound_values(spec)
+    ring = [(-50.0, -50.0), (50.0, -50.0), (50.0, 50.0), (-50.0, 50.0)]
+    zones = sound_zones(spec, 2000.0, ring, [], [], [], [], [], lambda x, z: 0.0, [])
+    burg = [z for z in zones if z["type"] == "music" and z["value"] == "BURG"]
+    assert burg
+    c = burg[0]["box"]["center"]
+    assert 689.0 < c[0] < 758.0 and -142.0 < c[2] < -98.0
