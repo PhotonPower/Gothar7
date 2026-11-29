@@ -173,6 +173,10 @@ void Engine::finishState(Creature& c)
     const std::string state = std::exchange(c.state, std::string());
     c.commands.clear();
     c.commandRunning = false;
+    if (c.route && c.routeIndex < c.route->points.size())
+    {
+        c.walkOn = c.route->points[c.routeIndex];
+    }
     c.route.reset();
     releaseFreepoint(c);
     if (c.stateBegun && m_scripts)
@@ -1107,9 +1111,14 @@ void Engine::bindAiFunctions()
                  {
                      return c.error();
                  }
-                 c.value()->commands.clear();
-                 c.value()->commandRunning = false;
-                 c.value()->route.reset();
+                 Creature& n = *c.value();
+                 n.commands.clear();
+                 n.commandRunning = false;
+                 if (n.route && n.routeIndex < n.route->points.size())
+                 {
+                     n.walkOn = n.route->points[n.routeIndex];
+                 }
+                 n.route.reset();
                  return Value();
              }});
     vm.bind({"npc_start_state", "npc_start_state(npc: string, state: string, at?: string)",

@@ -142,6 +142,7 @@ STADT = Piece(bpm=120, beats=4, bars=4)  # 8 s
 THREAT = Piece(bpm=80, beats=4, bars=2)  # 6 s
 FIGHT = Piece(bpm=150, beats=4, bars=4)  # 6.4 s
 DUNGEON = Piece(bpm=80, beats=4, bars=4)  # 12 s
+BURG = Piece(bpm=96, beats=4, bars=4)  # 10 s
 
 
 def lager_day(rng: random.Random) -> Samples:
@@ -242,6 +243,40 @@ def dungeon(rng: random.Random) -> Samples:
     return normalise(render(DUNGEON, notes), 0.55)
 
 
+def burg_day(rng: random.Random) -> Samples:
+    # Burg Engelberg by day: D major, a stately horn-like call over a slow march drum.
+    chords = ["D3 F#3 A3 D4", "G3 B3 D4 G4", "A3 C#4 E4 A4", "D3 F#3 A3 D4"]
+    notes = []
+    for bar, names in enumerate(chords):
+        notes.append((bar * 4, pad(chord(names), 4 * BURG.beat, 2.5), 0.3))
+        notes.append((bar * 4, bass(chord(names)[0] / 2, 1.2), 0.4))
+        notes.append((bar * 4, kick(0.5), 0.35))
+        notes.append((bar * 4 + 2, kick(0.4), 0.25))
+    for at, name in [
+        (0.0, "A4"),
+        (1.0, "D5"),
+        (2.0, "F#5"),
+        (4.0, "G5"),
+        (6.0, "F#5"),
+        (8.0, "E5"),
+        (10.0, "C#5"),
+        (12.0, "D5"),
+    ]:
+        notes.append((at, pluck(hz(name), 1.6, 0.55), 0.3))
+    return normalise(render(BURG, notes), 0.65)
+
+
+def burg_night(rng: random.Random) -> Samples:
+    # By night: B minor pads, a lone watch call now and then.
+    chords = ["B2 D3 F#3 B3", "G2 B2 D3 G3", "D3 F#3 A3 D4", "F#2 A#2 C#3 F#3"]
+    notes = []
+    for bar, names in enumerate(chords):
+        notes.append((bar * 4, pad(chord(names), 4 * BURG.beat, 3.0), 0.32))
+    for at, name in [(0.0, "F#4"), (5.0, "D4"), (9.0, "E4"), (13.0, "C#4")]:
+        notes.append((at, pluck(hz(name), 2.5, 0.25), 0.22))
+    return normalise(render(BURG, notes), 0.55)
+
+
 def _stinger(tones: list[str], step: float, last: float, bright: float) -> Samples:
     notes: Samples = [0.0] * int((step * len(tones) + last) * RATE)
     for i, name in enumerate(tones):
@@ -277,6 +312,8 @@ MUSIC: dict[str, Callable[[random.Random], Samples]] = {
     "stadt_std_day": stadt_day,
     "stadt_std_ngt": stadt_night,
     "dungeon_std": dungeon,
+    "burg_std_day": burg_day,
+    "burg_std_ngt": burg_night,
     "menu_std": menu,
     "common_thr": threat,
     "common_fgt": fight,
@@ -290,6 +327,7 @@ PIECES = {
     "lager": LAGER,
     "stadt": STADT,
     "dungeon": DUNGEON,
+    "burg": BURG,
     "menu": MENU,
     "common_thr": THREAT,
     "common_fgt": FIGHT,

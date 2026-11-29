@@ -12,7 +12,7 @@ Npc "npc_burg_konrad" {
     attributes = { str = 60, dex = 40, hp = 280 },
     talents = { melee_2h = 2 },
     equipment = { "it_sword_2h" },
-    inventory = { it_gulden = 300 },
+    inventory = { it_gulden = 300, it_key_burg_verlies = 1 },
     routine = "rtn_burg_konrad",
 }
 
@@ -37,6 +37,7 @@ Npc "npc_burg_gate_day" {
     figure = "characters/figures/castle_gate_m_1.figure.toml",
     attributes = { str = 40, dex = 25, hp = 180 },
     equipment = { "it_sword_old" },
+    inventory = { it_key_burg_verlies = 1 }, -- der Schlüssel zum Verlies (mobs/engelberg.lua)
     routine = "rtn_burg_gate_day",
 }
 
@@ -48,6 +49,7 @@ Npc "npc_burg_gate_night" {
     figure = "characters/figures/castle_gate_m_2.figure.toml",
     attributes = { str = 40, dex = 25, hp = 180 },
     equipment = { "it_sword_old" },
+    inventory = { it_key_burg_verlies = 1 }, -- der Schlüssel zum Verlies (mobs/engelberg.lua)
     routine = "rtn_burg_gate_night",
 }
 

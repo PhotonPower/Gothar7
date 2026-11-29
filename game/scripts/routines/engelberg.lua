@@ -1,12 +1,12 @@
--- Tagesabläufe der Burg Engelberg, Teil 1: nur Orte im Freien (welts Wegpunkte aus W9-2, engelberg-burg.md 4.7).
--- Die Innenräume (Palas, Kemenate, Wachstube, Küche, Gesindehaus, Kapelle) kommen mit W9-3; bis dahin stehen,
--- sitzen und schlafen die Leute im Burghof. Jede Stelle mit "TODO W9-3" zieht dann nach drinnen um.
+-- Tagesabläufe der Burg Engelberg (W9-4): Wachgänge im Freien, dazu welts Innenräume aus W9-3
+-- (engelberg-burg.md 5.4): Messe in der Kapelle am Morgen, Mahlzeiten an der Tafel im Rittersaal (Herrschaft), in der
+-- Wachstube (Wachen) bzw. in der Gesindestube und Küche (Gesinde), die Nacht in den Betten (zs_sleep nimmt das
+-- nächste freie Bett beim Schlafplatz: Kemenate 2, Stube 1, Gesindekammern 2 + 2; von der schlafenden Schicht Tor-
+-- und Mauerwache in der Wachstube, die Zwingerwache im Türmergeschoss des Bergfrieds - das dritte Bett der Wachstube
+-- ist vom einzigen Wegpunkt des Raums aus nicht erreichbar, welt W9-4).
 --
--- Wachen in zwei Schichten (Tag 06-18, Nacht 18-06): je eine am Tor im Hof, eine auf dem Wehrgang (offene Runde
--- vom einen Ende am Torhaus zum anderen und zurück) und eine im Zwinger (Nord - Süd und zurück).
--- Plätze im Hof (je Zeit höchstens einer): Tor WP_BURG_HOF_TOR, Hofmitte WP_LEO_BURGWEG_PLATEAU, an den Treppen
--- WP_BURG_TREPPE_<1|2>_HOF/_UNTEN, an der Pforte WP_BURG_PFORTE_1_INNEN/_AUSSEN, im Tordurchgang
--- WP_LEO_BURGWEG_103, vor dem Tor WP_LEO_BURGWEG_102.
+-- Wachen in zwei Schichten (Tag 06-18, Nacht 18-06): je eine am Tor (unter dem Bogen, Blick zum Burgweg), eine
+-- auf dem Wehrgang (offene Runde vom einen Ende am Torhaus zum anderen und zurück) und eine im Zwinger.
 
 -- Wachgänge (ai/patrol.lua)
 Patrols.burg_ring = { -- der ganze Wehrgang, hin und zurück
@@ -38,75 +38,119 @@ Patrols.burg_yard = { -- ein Gang durch den Hof (Burgherrin)
 }
 
 Routine "rtn_burg_konrad" {
-    { from = "06:00", to = "08:00", state = "zs_stand", at = "wp_leo_burgweg_plateau" },
+    { from = "06:00", to = "07:00", state = "zs_pray", at = "wp_burg_kapelle" },              -- Messe
+    { from = "07:00", to = "08:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },      -- Morgenmahl
     { from = "08:00", to = "11:00", state = "zs_patrol", at = "wp_burg_patrol_ring_23", patrol = "burg_inspection" },
-    { from = "11:00", to = "14:00", state = "zs_stand", at = "wp_leo_burgweg_plateau" }, -- TODO W9-3: Tafel im Palas
+    { from = "11:00", to = "12:00", state = "zs_stand", at = "fp_stand_burg_rittersaal_01" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },      -- Mittagsmahl
+    { from = "13:00", to = "14:00", state = "zs_stand", at = "fp_stand_burg_hof_01" },
     { from = "14:00", to = "16:00", state = "zs_patrol", at = "wp_burg_patrol_ring_23", patrol = "burg_inspection" },
-    { from = "16:00", to = "06:00", state = "zs_stand", at = "wp_leo_burgweg_plateau" }, -- TODO W9-3: Palas, Bett
+    { from = "16:00", to = "18:00", state = "zs_stand", at = "fp_stand_burg_hof_01" },
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },      -- Abendmahl
+    { from = "19:00", to = "21:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_rittersaal_01" },
+    { from = "21:00", to = "22:00", state = "zs_read", at = "fp_read_burg_kemenate_01" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_kemenate" },
 }
 
 Routine "rtn_burg_irmgard" {
-    { from = "07:00", to = "10:00", state = "zs_stand", at = "wp_burg_treppe_1_hof" }, -- TODO W9-3: Kapelle (zs_pray)
+    { from = "06:00", to = "07:00", state = "zs_pray", at = "wp_burg_kapelle" },
+    { from = "07:00", to = "08:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },
+    { from = "08:00", to = "10:00", state = "zs_read", at = "fp_read_burg_kemenate_02" },
     { from = "10:00", to = "11:00", state = "zs_patrol", at = "wp_burg_treppe_1_hof", patrol = "burg_yard" },
-    { from = "11:00", to = "15:00", state = "zs_stand", at = "wp_burg_treppe_1_hof" }, -- TODO W9-3: Kemenate
+    { from = "11:00", to = "12:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_01" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },
+    { from = "13:00", to = "15:00", state = "zs_read", at = "fp_read_burg_kemenate_02" },
     { from = "15:00", to = "16:00", state = "zs_patrol", at = "wp_burg_treppe_1_hof", patrol = "burg_yard" },
-    { from = "16:00", to = "07:00", state = "zs_stand", at = "wp_burg_treppe_1_hof" }, -- TODO W9-3: Kemenate, Bett
+    { from = "16:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_01" },
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_rittersaal" },
+    { from = "19:00", to = "21:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_rittersaal_02" },
+    { from = "21:00", to = "06:00", state = "zs_sleep", at = "wp_burg_kemenate" },
 }
 
+Routine "rtn_burg_lady_maid" { -- an der Seite der Burgherrin; isst mit der Köchin in der Küche
+    { from = "06:00", to = "07:00", state = "zs_pray", at = "wp_burg_kapelle_2" },
+    { from = "07:00", to = "08:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "08:00", to = "11:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
+    { from = "11:00", to = "12:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_02" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "13:00", to = "16:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
+    { from = "16:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_02" },
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "19:00", to = "22:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_stube" },
+}
+
+-- Die Wachen: die Torwache unter dem Bogen, Blick zum Burgweg; die schlafende Schicht (Tagschicht 22-06,
+-- Nachtschicht 07-15) in den Betten der Wachstube bzw. die Zwingerwache im Türmergeschoss.
 Routine "rtn_burg_gate_day" {
-    { from = "06:00", to = "18:00", state = "zs_stand_guarding", at = "wp_burg_hof_tor" },
-    { from = "18:00", to = "06:00", state = "zs_sit", at = "wp_burg_treppe_2_unten" }, -- TODO W9-3: Wachstube, Bett
+    { from = "06:00", to = "18:00", state = "zs_stand_guarding", at = "fp_stand_burg_tor_01" },
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "19:00", to = "22:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_01" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "fp_smalltalk_burg_wachstube_01" },
 }
 
 Routine "rtn_burg_gate_night" {
-    { from = "18:00", to = "06:00", state = "zs_stand_guarding", at = "wp_burg_hof_tor" },
-    { from = "06:00", to = "18:00", state = "zs_sit", at = "wp_burg_treppe_2_unten" }, -- TODO W9-3: Wachstube, Bett
+    { from = "18:00", to = "06:00", state = "zs_stand_guarding", at = "fp_stand_burg_tor_02" },
+    { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "07:00", to = "15:00", state = "zs_sleep", at = "fp_smalltalk_burg_wachstube_01" },
+    { from = "15:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_01" },
 }
 
 Routine "rtn_burg_ring_day" {
     { from = "06:00", to = "18:00", state = "zs_patrol", at = "wp_burg_patrol_ring_00", patrol = "burg_ring" },
-    { from = "18:00", to = "06:00", state = "zs_sit", at = "wp_burg_treppe_2_hof" }, -- TODO W9-3: Wachstube, Bett
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "19:00", to = "22:00", state = "zs_sit", at = "fp_sit_burg_wachstube_01" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "fp_sit_burg_wachstube_01" },
 }
 
 Routine "rtn_burg_ring_night" {
     { from = "18:00", to = "06:00", state = "zs_patrol", at = "wp_burg_patrol_ring_00", patrol = "burg_ring" },
-    { from = "06:00", to = "18:00", state = "zs_sit", at = "wp_burg_treppe_2_hof" }, -- TODO W9-3: Wachstube, Bett
+    { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "07:00", to = "15:00", state = "zs_sleep", at = "fp_sit_burg_wachstube_01" },
+    { from = "15:00", to = "18:00", state = "zs_sit", at = "fp_sit_burg_wachstube_01" },
 }
 
 Routine "rtn_burg_zwinger_day" {
     { from = "06:00", to = "18:00", state = "zs_patrol", at = "wp_burg_patrol_zwinger_00", patrol = "burg_zwinger" },
-    { from = "18:00", to = "06:00", state = "zs_stand", at = "wp_leo_burgweg_102" }, -- TODO W9-3: Wachstube, Bett
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "19:00", to = "22:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_02" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_bergfried_tuermer" },
 }
 
 Routine "rtn_burg_zwinger_night" {
     { from = "18:00", to = "06:00", state = "zs_patrol", at = "wp_burg_patrol_zwinger_00", patrol = "burg_zwinger" },
-    { from = "06:00", to = "18:00", state = "zs_stand", at = "wp_leo_burgweg_102" }, -- TODO W9-3: Wachstube, Bett
+    { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
+    { from = "07:00", to = "15:00", state = "zs_sleep", at = "wp_burg_bergfried_tuermer" },
+    { from = "15:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_02" },
 }
 
-Routine "rtn_burg_cook" { -- TODO W9-3: am Herd der Küche (zs_cook, FP_COOK), essen am Tisch
-    { from = "05:00", to = "10:00", state = "zs_stand", at = "wp_burg_pforte_1_innen" },
-    { from = "10:00", to = "12:00", state = "zs_sweep", at = "wp_burg_pforte_1_innen" },
-    { from = "12:00", to = "21:00", state = "zs_stand", at = "wp_burg_pforte_1_innen" },
-    { from = "21:00", to = "05:00", state = "zs_sleep", at = "wp_burg_pforte_1_innen" }, -- TODO W9-3: Bett
+-- Das Gesinde: die Frauen schlafen in Kammer 1, der Knecht in Kammer 2.
+Routine "rtn_burg_cook" {
+    { from = "05:00", to = "12:00", state = "zs_cook", at = "fp_cook_burg_kueche_01" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "13:00", to = "19:00", state = "zs_cook", at = "fp_cook_burg_kueche_01" },
+    { from = "19:00", to = "21:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "21:00", to = "05:00", state = "zs_sleep", at = "wp_burg_gesinde_kammer_1" },
 }
 
-Routine "rtn_burg_servant_m" { -- Holz hacken im Zwinger; TODO W9-3: Hackplatz (FP_CHOP), Gesindehaus
-    { from = "06:00", to = "12:00", state = "zs_chop_wood", at = "wp_burg_pforte_1_aussen" },
-    { from = "12:00", to = "13:00", state = "zs_stand", at = "wp_burg_pforte_1_aussen" },
-    { from = "13:00", to = "20:00", state = "zs_chop_wood", at = "wp_burg_pforte_1_aussen" },
-    { from = "20:00", to = "06:00", state = "zs_sleep", at = "wp_burg_pforte_1_aussen" }, -- TODO W9-3: Bett
+Routine "rtn_burg_servant_m" { -- Holz hacken im Zwinger, nachmittags in der Schmiede
+    { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "07:00", to = "12:00", state = "zs_chop_wood", at = "fp_chop_burg_zwinger_01" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "13:00", to = "16:00", state = "zs_smith_anvil", at = "wp_burg_schmiede" },
+    { from = "16:00", to = "19:00", state = "zs_chop_wood", at = "fp_chop_burg_zwinger_01" },
+    { from = "19:00", to = "21:00", state = "zs_drink_table", at = "wp_burg_gesindestube" },
+    { from = "21:00", to = "06:00", state = "zs_sleep", at = "wp_burg_gesinde_kammer_2" },
 }
 
-Routine "rtn_burg_maid" { -- fegt den Tordurchgang und, solange der Herr auf der Mauer ist, den Hof
-    { from = "06:00", to = "08:00", state = "zs_sweep", at = "wp_leo_burgweg_103" },
-    { from = "08:00", to = "11:00", state = "zs_sweep", at = "wp_leo_burgweg_plateau" },
-    { from = "11:00", to = "14:00", state = "zs_stand", at = "wp_leo_burgweg_103" }, -- TODO W9-3: Küche
-    { from = "14:00", to = "16:00", state = "zs_sweep", at = "wp_leo_burgweg_plateau" },
-    { from = "16:00", to = "21:00", state = "zs_stand", at = "wp_leo_burgweg_103" }, -- TODO W9-3: Küche
-    { from = "21:00", to = "06:00", state = "zs_sleep", at = "wp_leo_burgweg_103" }, -- TODO W9-3: Gesindehaus
-}
-
-Routine "rtn_burg_lady_maid" { -- an der Seite der Burgherrin
-    { from = "07:00", to = "22:00", state = "zs_smalltalk", at = "wp_burg_treppe_1_unten" }, -- TODO W9-3: Kemenate
-    { from = "22:00", to = "07:00", state = "zs_sleep", at = "wp_burg_treppe_1_unten" }, -- TODO W9-3: Gesindehaus
+Routine "rtn_burg_maid" { -- fegt den Hof und die Gesindestube, hilft in der Küche
+    { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "07:00", to = "09:00", state = "zs_sweep", at = "fp_sweep_burg_hof_01" },
+    { from = "09:00", to = "11:00", state = "zs_sweep", at = "fp_sweep_burg_gesindestube_01" },
+    { from = "11:00", to = "12:00", state = "zs_stand", at = "wp_burg_kueche" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "13:00", to = "16:00", state = "zs_sweep", at = "fp_sweep_burg_hof_01" },
+    { from = "16:00", to = "18:00", state = "zs_sweep", at = "fp_sweep_burg_gesindestube_01" },
+    { from = "18:00", to = "21:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
+    { from = "21:00", to = "06:00", state = "zs_sleep", at = "wp_burg_gesinde_kammer_1" },
 }

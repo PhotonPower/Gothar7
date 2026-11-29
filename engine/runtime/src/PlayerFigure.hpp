@@ -194,8 +194,16 @@ struct Creature
         Phase phase = Phase::Approach;
         std::string state; ///< the graph state played, empty: timed
         f32 time = 0.0f;
+        std::optional<Vec3> cameFrom; ///< where it stood when it set off to the mob (the way back out)
     };
     std::optional<MobUse> mob;
+    /// The way out after standing up from a mob: the point a little outside the slot, then where it set off
+    /// to the mob. Standing on the slot it may touch the bed or bench, and the room's way points may lie
+    /// behind the furniture; the next way starts with these steps back if none starts where it stands.
+    std::vector<Vec3> mobExit;
+    /// The route point it was walking to when its walk was cut off (a new state, npc_clear): a new way that
+    /// cannot start where it stands (on a steep stair) goes on to it first.
+    std::optional<Vec3> walkOn;
     std::optional<f32> turnTo; ///< yaw to turn to
     bool simulated = true;     ///< near enough to the player (AI LOD)
     bool lodAllowed = true; ///< among the [ai] max_simulated nearest (or fighting, talking): may be simulated
