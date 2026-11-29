@@ -217,8 +217,7 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 - Zonen `indoor` `LEO_BURG_<RAUM>_INNEN` je Raum (Bergfried `LEO_BURG_BERGFRIED_<GESCHOSS>_INNEN`, Schmiede
   `LEO_BURG_SCHMIEDE_INNEN`); `daylight`: Verlies 0,05, Bergfried 0,15 (Scharten), Gesindestube 0,2 (ohne Fenster),
   Schmiede 1,0 (offen). Ambiente (`sound_zones.json` `rooms`): Küche `schloss_kueche`, Verlies `keller_gewoelbe`,
-  Schmiede `schmiede_esse`. Musik: die Burg bleibt wie das Umland ohne Musik-Zone (ein Thema `BURG` müsste engine
-  anlegen).
+  Schmiede `schmiede_esse`. Musik: seit W9-4 die Zone `BURG` (Abschnitt 6).
 
 ### 5.4 Wegnetz und Freepoints (Vertrag mit engine für die Routinen, W9-4)
 - Je Raum ein Routinen-Ort `WP_BURG_<RAUM>` (weitere Punkte `WP_BURG_<RAUM>_<n>`), ein Punkt in jedem Durchgang
