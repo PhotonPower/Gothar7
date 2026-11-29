@@ -5,6 +5,8 @@ Status: **Plan freigegeben 2026-11-28** (Projektinhaber über den Koordinator). 
 - Der **Engelbergturm** wird der **Bergfried** der Burg, an seiner echten Stelle.
 - **Keine Zugbrücke** (Tor mit Fallgatter).
 - Das Wappen der Burg ist ein **Engel** (macht figuren an den Wappenröcken der Wachen).
+- Die Burg heißt **Burg Engelberg**, ihr Herr ist **Ritter Konrad** (Herr Konrad von Engelberg)
+  (Projektinhaber, 2026-11-29).
 
 Alles ist eigener Inhalt (ADR 0008); Lage und Gelände kommen aus den LGL-/OSM-Daten wie bei der Altstadt
 (`leonberg-pipeline.md`), die Burg selbst ist frei gestaltet.
@@ -161,7 +163,103 @@ Detailstufen (`_lod1`, `_lod2`, asset.md) und `COL_HULL_`-Kollision; die Texturk
 - Ein Autopilot (Hof – Treppe 1 – ganzer Wehrgang – Treppe 2 – Hof – Pforte – Zwinger und zurück) erreicht alle Punkte
   ohne Hänger und ohne Sturz.
 
-## 5. Offene Punkte
+## 5. W9-3 Burg innen
+
+Mechanik: `gothar_worldgen/burg_inside.py`, Werte: `engelberg.json` „castle“ „inside“ und „keep“ „inside“
+(Koordinaten in Weltmetern, Höhen über dem Hof). `streetworks` baut die Räume mit der Burg; jeder Raum ist ein
+eigenes Modell `generated/burg/raum_<raum>.glb` (Vob `BURG_RAUM_<RAUM>`, eigenes Licht-Budget von 8 wie die
+Schloss-Räume) mit Boden, Innenwänden, Decke mit Balken, Trennwänden mit Durchgängen, Treppen, Geländern und deren
+Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble` setzt sie in die Gruppe
+`WORLDGEN_BURG`; Zonen (`zones`) und Freepoints (`waypoints.freepoints`) gehen in Welt und Wegnetz.
+
+### 5.1 Hallen
+- Die Hallen aus W9-2 werden hohl (`burg.Enter`): Außenwände `wallM` stark (Palas 1,0 m, Kapelle 0,8 m, sonst
+  0,6 m), Türen und die Fenster der begehbaren Geschosse gehen durch die Wand, die Fenster mit Butzenglas
+  (`window_glass`, `extras.glass`, beidseitig), die Fenster darüber bleiben dunkel. Kollision: vier Wände mit
+  Türlücke, der geschlossene Dachraum über der obersten Decke, das Dach.
+- Türen 1,1 × 2,1 m mit Tür-Mob (`mobs/door.glb`, Angel 0,12 m hinter der Außenfläche): `MOB_BURG_TUER_<HALLE>`
+  stehen tagsüber offen (`open`), die Kemenate (`MOB_BURG_TUER_KEMENATE`) und das Verlies sind zu.
+- Erdgeschosse 5 cm über dem Hof (gegen das Flimmern mit dem Gelände); die Grasmaske hat unter Hallen, Bergfried
+  und Schmiede kein Gras (`burg.roofed`).
+- **Palas**: Erdgeschoss (4,2 m hoch, Steinplatten) mit **Rittersaal** (Tafel aus drei Tischen mit Bänken,
+  Kamin, Wappen darüber, Waffenbrett, Wandteppiche) und **Treppenhalle** (gerade Holztreppe an der Nordwand,
+  4,5 m auf 6 m); Obergeschoss (Dielen) mit **Kemenate** des Burgherrn und seiner Frau (zwei Betten, Truhe,
+  Bücherregal, Lesepult, Waschtisch, Fell), **Stube** (Tisch, Regal, Truhe, Bett der Zofe) und **Vorraum** am
+  Treppenloch (Geländer).
+- **Wachstube** (Tisch mit Bänken, drei Betten für sechs Wachen in zwei Schichten, Waffenbrett, Truhe, Fass),
+  **Gesindehaus** (Gesindestube mit Tisch, zwei Kammern
+  mit je zwei Betten und einem Strohlager), **Küche** (Herd unter dem Schornstein, Würste und Kräuter, Regal,
+  Fassregal, Säcke, Tisch), **Kapelle** (Altar vor der Ostwand, zwei Bankreihen; die Tür rückt nach Westen,
+  `doorU` 7 m).
+- **Zwinger**: Hackklotz mit Holzstapel (`FP_CHOP`). **Tor**: zwei Standplätze der Torwache unter dem Bogen,
+  feldseitig vor dem Fallgatter, Blick zum Burgweg (`FP_STAND_BURG_TOR_01/02`), dazu der Punkt
+  `WP_BURG_TOR_WACHE` (Blick nach außen, an `WP_BURG_HOF_TOR`).
+- **Schmiede**: offenes Pultdach an der Nordmauer östlich des Palas (Esse, Blasebalg, Löschtrog, Werkzeugbrett,
+  Amboss-Mob).
+
+### 5.2 Bergfried
+- Innen hohl, Mauern 2 m, Innenraum 5 × 5 m. Geschosse (Fußboden über dem Hof): **Verlies** 0,05, **Vorrat** 3,8,
+  **Eingang** 9,0 (Hocheingang), **Wache** 16, **Türmer** 23, **Wehrplatte** 30.
+- Treppen: je Geschoss drei Holzläufe an der Nord-, Ost- und Südwand (0,9 m breit, Absätze in den Ecken, höchstens
+  36°), die Westseite ist der Absatz (dort der Hocheingang); Geländer an den Läufen und um das Treppenloch, auf der
+  Wehrplatte rund um die Öffnung.
+- **Verlies**: Falltür `TRAP_BURG_VERLIES` (Dungeon-Baustein `kit/trapdoor.glb`, Mover `trapdoor`, zu; Angel an der
+  Westkante) im Boden des Vorrats, Hebel `LEVER_BURG_VERLIES` (`kit/lever.glb`, `toggle`) an der Westwand; der
+  Fall durch die offene Falltür ist 3,75 m (ohne Schaden). Ausgang: eine niedrige Tür `MOB_BURG_TUER_VERLIES` (zu)
+  in der Nordwand zum Hof, durch den Sockel (engine kann sie mit einer Mob-Instanz abschließen).
+- **Steg** (`gallery`): vom Wehrgang an der Südostecke ein Holzsteg (1,3 m) auf Balken mit Streben entlang der
+  Südseite in Wehrganghöhe, dann eine kurze Treppe an der Westseite hinauf zum Austritt des Hocheingangs.
+  Der Weg zur Wehrplatte: Hof – Treppe am Tor – Wehrgang – Steg – Hocheingang – Treppen.
+
+### 5.3 Licht und Zonen
+- Licht je Raum: Herdfeuer, Kerzen, Laternen bzw. im Bergfried Fackeln, Tageslicht an `windowLights` Fenstern
+  (Vorgabe 1); höchstens 8 je Raum.
+- Zonen `indoor` `LEO_BURG_<RAUM>_INNEN` je Raum (Bergfried `LEO_BURG_BERGFRIED_<GESCHOSS>_INNEN`, Schmiede
+  `LEO_BURG_SCHMIEDE_INNEN`); `daylight`: Verlies 0,05, Bergfried 0,15 (Scharten), Gesindestube 0,2 (ohne Fenster),
+  Schmiede 1,0 (offen). Ambiente (`sound_zones.json` `rooms`): Küche `schloss_kueche`, Verlies `keller_gewoelbe`,
+  Schmiede `schmiede_esse`. Musik: die Burg bleibt wie das Umland ohne Musik-Zone (ein Thema `BURG` müsste engine
+  anlegen).
+
+### 5.4 Wegnetz und Freepoints (Vertrag mit engine für die Routinen, W9-4)
+- Je Raum ein Routinen-Ort `WP_BURG_<RAUM>` (weitere Punkte `WP_BURG_<RAUM>_<n>`), ein Punkt in jedem Durchgang
+  `WP_BURG_<RAUM_A>_<RAUM_B>`, vor und hinter jeder Außentür `WP_BURG_<HALLE>_TUER` / `_TUER_INNEN` (außen am Hofpunkt
+  `WP_LEO_BURGWEG_PLATEAU`), Treppen `WP_BURG_PALAS_TREPPE_UNTEN`/`_OBEN`; im Bergfried je Geschoss
+  `WP_BURG_BERGFRIED_<GESCHOSS>`, `…_WEST` (Absatz), `…_TREPPE_1..3` (Ecken der Läufe), `…_ANKUNFT`; Steg
+  `WP_BURG_BERGFRIED_STEG_OST`/`_WEST`/`_OBEN`, `WP_BURG_BERGFRIED_AUSTRITT`, `WP_BURG_BERGFRIED_EINGANG_TUER`,
+  Verlies `WP_BURG_BERGFRIED_VERLIES_TUER`/`_TUER_INNEN`; im Hof `WP_BURG_HOF_OST`, am Tor
+  `WP_BURG_TOR_WACHE`.
+- Freepoints `FP_<TYP>_BURG_<RAUM>_NN`:
+
+  - Bergfried Verlies: `FP_SLEEP_BURG_BERGFRIED_VERLIES_01`
+  - Bergfried Eingang: `FP_STAND_BURG_BERGFRIED_EINGANG_01`
+  - Bergfried Wehrplatte: `FP_STAND_BURG_BERGFRIED_WEHRPLATTE_01`, `FP_STAND_BURG_BERGFRIED_WEHRPLATTE_02`
+  - Rittersaal: `FP_SIT_BURG_RITTERSAAL_01`, `FP_SIT_BURG_RITTERSAAL_02`, `FP_SIT_BURG_RITTERSAAL_03`, `FP_SIT_BURG_RITTERSAAL_04`, `FP_STAND_BURG_RITTERSAAL_01`, `FP_SMALLTALK_BURG_RITTERSAAL_01`, `FP_SMALLTALK_BURG_RITTERSAAL_02`
+  - Treppenhalle: `FP_STAND_BURG_TREPPENHALLE_01`
+  - Kemenate: `FP_READ_BURG_KEMENATE_01`, `FP_READ_BURG_KEMENATE_02`
+  - Stube: `FP_SMALLTALK_BURG_STUBE_01`, `FP_SMALLTALK_BURG_STUBE_02`
+  - Vorraum: `FP_STAND_BURG_VORRAUM_01`
+  - Wachstube: `FP_SIT_BURG_WACHSTUBE_01`, `FP_SMALLTALK_BURG_WACHSTUBE_01`, `FP_SMALLTALK_BURG_WACHSTUBE_02`, `FP_STAND_BURG_WACHSTUBE_01`
+  - Gesinde Kammer 1: `FP_SLEEP_BURG_GESINDE_KAMMER_1_01`
+  - Gesindestube: `FP_SWEEP_BURG_GESINDESTUBE_01`
+  - Gesinde Kammer 2: `FP_SLEEP_BURG_GESINDE_KAMMER_2_01`
+  - Kueche: `FP_COOK_BURG_KUECHE_01`
+  - Kapelle: `FP_PRAY_BURG_KAPELLE_01`, `FP_PRAY_BURG_KAPELLE_02`
+  - Schmiede: `FP_REPAIR_BURG_SCHMIEDE_01`
+  - Hof: `FP_STAND_BURG_HOF_01`, `FP_SWEEP_BURG_HOF_01`
+  - Tor: `FP_STAND_BURG_TOR_01`, `FP_STAND_BURG_TOR_02`
+  - Zwinger: `FP_CHOP_BURG_ZWINGER_01`
+
+- Für die Bewohner (engine W9-4): Tafel `FP_SIT_BURG_RITTERSAAL_01/02` an den Kopfenden (Konrad, Irmgard), die
+  Gäste auf den Bänken (`MOB_BURG_RITTERSAAL_BENCH_1..6`), `FP_SIT_…_03/04` am Kamin; Betten Kemenate
+  `MOB_BURG_KEMENATE_BED_1/2` (Konrad, Irmgard), Stube `MOB_BURG_STUBE_BED_1` (Zofe Hiltrud), Wachstube
+  `MOB_BURG_WACHSTUBE_BED_1..3` (sechs Wachen in zwei Schichten), Gesindehaus `MOB_BURG_GESINDE_KAMMER_1_BED_1/2`,
+  `MOB_BURG_GESINDE_KAMMER_2_BED_1/2` (Utz, Gisela, Gertrud); Küche `FP_COOK_BURG_KUECHE_01` (Gertrud), Kapelle
+  `FP_PRAY_BURG_KAPELLE_01/02`, Zwinger `FP_CHOP_BURG_ZWINGER_01`, Torwache `FP_STAND_BURG_TOR_01/02`,
+  Amboss `MOB_BURG_SCHMIEDE_ANVIL_1` (`FP_REPAIR`). Mobs heißen `MOB_BURG_<RAUM>_<TYP>_<n>`; `FP_SIT` ohne Bank
+  sind Plätze am Boden bzw. auf einem Stuhl, den engine stellt.
+- Prüfung: Autopilot Markt → Rittersaal, Hof → Wehrplatte und zurück, Rundgang durch alle Räume ohne Hänger und
+  ohne Sturz; Kemenate, Verlies und Falltür mit geöffneten Türen (Probe-Kopie der Welt).
+
+## 6. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).
-- Zugang zum Hocheingang, Inneres (W9-3); Winde des Fallgatters (W9-4).
-- Name der Burg und des Burgherrn (Projektinhaber).
+- Winde des Fallgatters, Wachgänge und Routinen (W9-4); Stall; abschließbare Verliestür (Mob-Instanz, engine).

@@ -406,9 +406,14 @@ def _export_splat(
     print(f"  splat: {len(block['maps'])} maps, {len(block['layers'])} layers ({shares})", file=out)
     # M17 G2: the grass mask beside the splat maps; the editor's <world>.grass.png beside the
     # world file is the owner's overlay and is never touched here.
+    from gothar_worldgen.burg import roofed as castle_roofed
+
     mask = grass_mask(
         grid,
-        docs["buildings"].get("buildings", []),
+        [
+            *docs["buildings"].get("buildings", []),
+            *(castle_roofed(data_dir) if data_dir is not None else []),
+        ],  # W9-3: none inside
         docs["streets"].get("streets", []),
         docs["streets"].get("squares", []),
         docs["features"].get("features", []),
@@ -657,6 +662,10 @@ def _build_waynet(
         if burg is not None:  # W9-2: the wall walk, the stairs, the postern, the Zwinger
             add["points"] = [*add["points"], *burg["waypoints"]["points"]]
             add["edges"] = [*add["edges"], *burg["waypoints"]["edges"]]
+            add["freepoints"] = [
+                *add.get("freepoints", []),
+                *burg["waypoints"].get("freepoints", []),
+            ]  # W9-3: the rooms
         ann = dict(ann, add=add)
     gates = json.loads((data_dir / "city_wall.json").read_text(encoding="utf-8"))
     castle = folder / "handmade" / "schloss" / "schloss_built.json"
@@ -1598,6 +1607,8 @@ def _cmd_assemble(args: argparse.Namespace, out: TextIO) -> int:
                 print(f"  outdoor: {len(outdoor.vobs)} vobs "
                       f"({', '.join(f'{k} {n}' for k, n in sorted(outdoor.counts.items()))}), "
                       f"{len(outdoor.failed)} not placed ({target.name})", file=out)  # fmt: skip
+            if burg is not None:  # W9-3: the castle's rooms
+                zones = [*zones, *burg.get("zones", [])]
             with_room_zones(res.world, zones)  # W7: the rooms' indoor ambient (world.md "Zonen")
             sound_path = data_dir / "sound_zones.json"
             if sound_path.is_file() and ground is not None:  # M13: music and ambient zones

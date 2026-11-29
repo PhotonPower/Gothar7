@@ -1,0 +1,217 @@
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from gothar_worldgen.assemble.world import VobIds, assemble
+from gothar_worldgen.buildings.gltf import read_glb
+from gothar_worldgen.buildings.medieval import load_rules
+from gothar_worldgen.burg import (
+    Enter,
+    Hall,
+    Shape,
+    WOpen,
+    build_castle,
+    build_hall,
+    rects_minus,
+    roofed,
+    write_castle,
+)
+from gothar_worldgen.burg_inside import flight, keep_layout, railing
+from gothar_worldgen.engelberg import Spec
+from gothar_worldgen.qa.begehung import collision_parts
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+RULES = load_rules(DATA / "building_rules.json")
+LEVEL = 50.0
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory):
+    tmp = tmp_path_factory.mktemp("burg_inside")
+    doc = json.loads((DATA / "leonberg" / "engelberg.json").read_text(encoding="utf-8"))
+    doc.pop("vineyard", None)
+    (tmp / "engelberg.json").write_text(json.dumps(doc), encoding="utf-8")
+    spec = Spec.load(tmp)
+    assert spec is not None
+    castle = build_castle(spec, RULES, lambda x, z: LEVEL)
+    index = write_castle(castle, tmp / "burg", "worlds/x/generated/burg")
+    return spec, castle, index, tmp
+
+
+def test_rects_minus():
+    assert rects_minus((0, 0, 4, 2), []) == [(0, 0, 4, 2)]
+    out = rects_minus((0, 0, 4, 4), [(1, 1, 2, 2)])
+    assert sum((r[2] - r[0]) * (r[3] - r[1]) for r in out) == pytest.approx(15.0)
+    for r in out:  # none overlaps the hole
+        assert not (r[0] < 1.5 < r[2] and r[1] < 1.5 < r[3])
+    assert rects_minus((0, 0, 1, 1), [(-1, -1, 2, 2)]) == []
+
+
+def test_enter_lets_doors_and_storey_windows_through():
+    e = Enter(0.6, [(50.0, 53.0)], 53.0)
+    door = WOpen("door", (0.0, 0.0), (1.0, 0.0), 50.0, 52.1, (0.0, 1.0))
+    low = WOpen("window", (0.0, 0.0), (1.0, 0.0), 51.3, 52.2, (0.0, 1.0))
+    high = WOpen("window", (0.0, 0.0), (1.0, 0.0), 54.0, 55.0, (0.0, 1.0))
+    assert e.through(door) == 0.6 and e.through(low) == 0.6 and e.through(high) is None
+
+
+def test_hollow_hall_has_glass_and_a_door_gap():
+    hall = Hall.load(
+        "h",
+        {
+            "rect": [0, 0, 8, 8],
+            "eaveM": 6.0,
+            "court": "n",
+            "doorU": 4.0,
+            "doorW": 1.1,
+            "doorH": 2.1,
+            "upper": "timber",
+        },
+    )
+    solid = build_hall(hall, LEVEL, 0)
+    hollow = build_hall(hall, LEVEL, 0, Enter(0.6, [(LEVEL, LEVEL + 3.0)], LEVEL + 3.0))
+    assert len(solid.collision) == 2 and len(hollow.collision) > 4
+    assert {w.kind for w in hollow.log} == {"door", "window"}
+    assert all(w.y1 <= LEVEL + 3.0 for w in hollow.log)  # the upper windows stay closed
+    names = [p.material for p in hollow.primitives()]
+    assert "window_glass" in names
+    glass = next(p for p in hollow.primitives() if p.material == "window_glass")
+    assert glass.extras and glass.extras["glass"] is True and glass.double_sided
+    # nothing collides in the doorway at head height
+    door = next(w for w in hollow.log if w.kind == "door")
+    mid = ((door.a[0] + door.b[0]) / 2, LEVEL + 1.5, door.a[1] + 0.3)
+    for part in hollow.collision:
+        p = part.positions + np.asarray(hollow.origin)
+        inside = (
+            p[:, 0].min() < mid[0] < p[:, 0].max()
+            and p[:, 1].min() < mid[1] < p[:, 1].max()
+            and p[:, 2].min() < mid[2] < p[:, 2].max()
+        )
+        assert not inside
+
+
+def test_flight_and_railing_shapes():
+    s = Shape((0.0, 0.0, 0.0))
+    n = flight(s, "boards", (0.0, 0.0), (6.0, 0.0), 1.2, 0.0, 4.5)
+    assert n == 23 and len(s.collision) == 1
+    ys = s.collision[0].positions[:, 1]
+    assert ys.max() == pytest.approx(4.5) and ys.min() == pytest.approx(-0.3)
+    assert math.degrees(math.atan2(4.5, 6.0)) < 50.0  # the hero climbs it (movement.toml)
+    railing(s, (0.0, 1.0), (3.0, 1.0), 0.0)
+    assert len(s.collision) == 2 and s.collision[1].positions[:, 1].max() > 1.0
+
+
+def test_keep_layout_storeys_and_void(built):
+    spec, *_ = built
+    lay = keep_layout(spec.data["keep"], LEVEL)
+    names = [n for n, _ in lay.floors]
+    assert names == ["VERLIES", "VORRAT", "EINGANG", "WACHE", "TUERMER", "WEHRPLATTE"]
+    ys = [y for _, y in lay.floors]
+    assert ys == sorted(ys)
+    # the high entrance on its storey; the fall from the store into the dungeon is harmless
+    assert ys[2] == pytest.approx(LEVEL + spec.data["keep"]["entranceM"])
+    assert ys[1] - ys[0] < 4.0
+    for (a, ya), (b, yb) in zip(lay.floors[1:], lay.floors[2:], strict=False):
+        rise = (yb - ya) / 3
+        run = (lay.inner[2] - lay.inner[0]) - 2 * lay.band
+        assert math.degrees(math.atan2(rise, run)) < 45.0, (a, b)
+
+
+def test_rooms_vobs_points_zones(built):
+    _, castle, index, tmp = built
+    rooms = [e for e in index["entries"] if e["kind"] == "room"]
+    assert {
+        "raum_rittersaal",
+        "raum_kemenate",
+        "raum_kueche",
+        "raum_kapelle",
+        "raum_wachstube",
+        "raum_gesinde_kammer_1",
+        "raum_bergfried_verlies",
+        "raum_bergfried_wehrplatte",
+    } <= {e["id"] for e in rooms}
+    names = [v["name"] for v in index["vobs"]]
+    assert len(names) == len(set(names))
+    for want in (
+        "MOB_BURG_TUER_PALAS",
+        "MOB_BURG_TUER_KEMENATE",
+        "MOB_BURG_TUER_VERLIES",
+        "TRAP_BURG_VERLIES",
+        "LEVER_BURG_VERLIES",
+    ):
+        assert want in names
+    by = {v["name"]: v for v in index["vobs"]}
+    assert by["TRAP_BURG_VERLIES"]["components"]["mover"]["kind"] == "trapdoor"
+    assert by["LEVER_BURG_VERLIES"]["components"]["mob"]["targets"] == ["TRAP_BURG_VERLIES"]
+    assert by["MOB_BURG_TUER_PALAS"]["components"]["mob"].get("open") is True
+    assert "open" not in by["MOB_BURG_TUER_VERLIES"]["components"]["mob"]
+    arms = [v for v in index["vobs"] if v["name"].startswith("WAPPEN_")]
+    assert arms and arms[0]["mesh"].endswith("wappen.glb")
+    assert (tmp / "burg" / "wappen.glb").is_file()
+    # lights: at most 8 per room model (the engine's budget), counted by name
+    per_room: dict[str, int] = {}
+    for v in index["vobs"]:
+        if v["type"] == "light":
+            room = v["name"][len("LIGHT_BURG_") :].rsplit("_", 2)[0]
+            per_room[room] = per_room.get(room, 0) + 1
+    assert per_room and max(per_room.values()) <= 8
+    # waypoints: unique names, every edge between known points (or the generated court point)
+    wp = index["waypoints"]
+    pts = {p["name"] for p in wp["points"]}
+    assert len(pts) == len(wp["points"])
+    for a, b in wp["edges"]:
+        for n in (a, b):
+            assert n in pts or n == "WP_LEO_BURGWEG_PLATEAU", n
+    fps = [f["name"] for f in wp["freepoints"]]
+    assert len(fps) == len(set(fps))
+    for typ in (
+        "SIT",
+        "READ",
+        "COOK",
+        "PRAY",
+        "SMALLTALK",
+        "SLEEP",
+        "SWEEP",
+        "REPAIR",
+        "STAND",
+        "CHOP",
+    ):
+        assert any(f.startswith(f"FP_{typ}_BURG_") for f in fps), typ
+    assert "FP_STAND_BURG_TOR_01" in fps and "FP_CHOP_BURG_ZWINGER_01" in fps
+    watch = next(p for p in wp["points"] if p["name"] == "WP_BURG_TOR_WACHE")
+    assert watch["dir"][0] < -0.9  # looks out of the gate, down the castle road
+    beds = [n for n in names if "_BED_" in n]
+    assert sum("WACHSTUBE" in n for n in beds) == 3 and sum("KEMENATE" in n for n in beds) == 2
+    assert all(
+        z["value"].startswith("LEO_BURG_") and z["value"].endswith("_INNEN") for z in index["zones"]
+    )
+    verlies = [z for z in index["zones"] if z["value"] == "LEO_BURG_BERGFRIED_VERLIES_INNEN"]
+    assert verlies and verlies[0]["daylight"] == pytest.approx(0.05)
+    assert list(verlies[0]) == ["type", "value", "box", "daylight"]
+
+
+def test_room_models_collide(built):
+    _, _, index, tmp = built
+    glb = (tmp / "burg" / "raum_bergfried_eingang.glb").read_bytes()
+    assert len(collision_parts(glb)) >= 8  # floor pieces, three flights, landings, railings
+    doc = read_glb((tmp / "burg" / "raum_rittersaal.glb").read_bytes())[0]
+    assert {"ashlar", "timber"} <= {m["name"] for m in doc["materials"]}
+
+
+def test_assemble_places_the_rooms(built):
+    _, _, index, tmp = built
+    terrain = {"terrain": {"width": 4, "height": 4, "cellSize": 1.0}}
+    ids = VobIds({}, 1)
+    res = assemble(terrain, {"entries": []}, None, ids, "x", burg=index)
+    vobs = {v["name"]: v for v in res.world["vobs"]}
+    assert vobs["TRAP_BURG_VERLIES"]["category"] == "gameplay"
+    assert vobs["MOB_BURG_TUER_PALAS"]["type"] == "mob"
+    assert any(n.startswith("LIGHT_BURG_RITTERSAAL") for n in vobs)
+
+
+def test_roofed_footprints():
+    feet = roofed(DATA / "leonberg")
+    assert len(feet) == 7  # five halls, the keep, the forge
