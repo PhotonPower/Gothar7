@@ -27,6 +27,8 @@ set(_g7_runtime_groups
     "magic|*test_engine_magic.cpp,*test_engine_telekinesis.cpp,*test_engine_spell_glow.cpp"
     "spell_light|*test_engine_spell_light.cpp"
     "npc_mobs|*test_engine_npc_mobs.cpp"
+    "patrol|*test_engine_patrol.cpp"
+    "engelberg|*test_engine_engelberg.cpp"
     "audio|*test_engine_audio.cpp,*test_engine_footsteps.cpp,*test_engine_m13_music.cpp,*test_engine_voice.cpp,*test_engine_weather.cpp"
     "leonberg|*test_engine_leonberg.cpp"
     "leonberg_doors|*test_engine_leonberg_doors.cpp"

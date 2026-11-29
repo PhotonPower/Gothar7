@@ -164,4 +164,5 @@ Detailstufen (`_lod1`, `_lod2`, asset.md) und `COL_HULL_`-Kollision; die Texturk
 ## 5. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).
 - Zugang zum Hocheingang, Inneres (W9-3); Winde des Fallgatters (W9-4).
-- Name der Burg und des Burgherrn (Projektinhaber).
+- Name der Burg und des Burgherrn: Burg Engelberg, Herr Konrad von Engelberg (Projektinhaber, Auftrag Burgbewohner
+  2026-11-29); die Bewohner Teil 1 (ohne Innenräume) stehen in `docs/modules/ai.md` „Burg Engelberg“.

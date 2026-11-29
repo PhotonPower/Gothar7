@@ -479,6 +479,7 @@ Rohdaten außerhalb des Repos (`DATA_ROOT`).
 - [x] W9-2 Burg außen: Ringmauer mit Wehrgang, Zwinger, Torhaus mit Fallgatter (ohne Zugbrücke), Bergfried an der Stelle des Engelbergturms (Buckelquader, Hocheingang), Palas-Hülle, Nebengebäude, Banner mit dem Wappen, Wegpunkte des Wachgangs `WP_BURG_PATROL_<ROUTE>_NN`; dazu Rebzeilen, Graben um das Plateau, Berme in der Kehre (`burg.py`, `engelberg.json` „castle“)
 - [ ] W9-3 Burg innen: Palas (2 Geschosse), Bergfried mit Verlies und Wehrplatte, Wachstube, Küche, Kapelle, Gesindehaus
 - [ ] W9-4 Leben: Freepoints, Wachgänge, Zonen (NPC-Skripte engine, Figuren figuren)
+  - Stand (engine): Bewohner Teil 1 ohne Innenräume – Wachgänge `zs_patrol` mit Routen als Inhalt (`Patrols`), Gilde Burgwache, Herr Konrad von Engelberg, Frau Irmgard, sechs Wachen in zwei Schichten (Tor, Wehrgang, Zwinger), Gesinde; Dialoge mit Konrad und ein Botengang zum Vogt; Routinen in den Innenräumen folgen nach W9-3 (`docs/modules/ai.md` „Burg Engelberg“)
 
 **DoD:** Die bewohnte Burg auf dem Engelberg ist von der Stadt aus zu Fuß erreichbar und begehbar.
 

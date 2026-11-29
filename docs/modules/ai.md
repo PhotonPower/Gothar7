@@ -206,6 +206,43 @@ class AiSystem { public: void fixedUpdate(world::World&, script::ScriptVm&, f64 
   stehen in Leonbergs Wegnetz (auch in der CI); mit den erzeugten Daten (lokal) ein Spieltag mit allen 25, jeder
   zur rechten Zeit am rechten Ort.
 
+## Wachgänge (`zs_patrol`, umgesetzt) – Inhalt `game/scripts/ai/patrol.lua`
+- Vereinbart mit dem Koordinator (2026-11-28): reiner Lua-Zustand, kein Formatvertrag. Eine **Route** ist Inhalt,
+  eine Folge von Wegpunkten: `Patrols.<name> = { "WP_…", "WP_…", …, wait = 3, loop = true }`. `wait` (Vorgabe 3 s)
+  ist der Halt an jedem Punkt; dabei sieht er sich ab und zu um (`idle_look`), an den Enden einer offenen Runde immer.
+  `loop = true` geht im Kreis, sonst hin und zurück.
+- Der **Tagesablauf** nennt die Route im Eintrag: `{ from, to, state = "zs_patrol", at = "<Startpunkt>", patrol =
+  "<name>" }`. `at` ist ein Punkt der Route (dort beginnt die Runde; sonst am ersten Punkt). Der Zustand findet den
+  Eintrag über Zustand und Ort (bei mehreren mit demselben Ort über die Uhrzeit).
+- Zwischen zwei Punkten geht `npc_goto` über das Wegnetz (Treppen, Pforten): Die Punkte müssen nicht benachbart sein.
+  Ist ein Punkt versperrt (`npc_blocked`), geht es zum nächsten.
+- Nach einer **Unterbrechung** (Warnung, Kampf, Dialog) geht der Wachgang am Punkt weiter, zu dem er unterwegs war.
+  Fehlt die Route, steht er Wache am Ort (wie `zs_stand_guarding`).
+- Lua: `patrol_state(npc)` (`{route, index, step, point}`), `patrol_next(route, index, step)`,
+  `patrol_route_of(npc, at)`.
+- Tests: `tests/runtime/test_engine_patrol.cpp` (Testlager: hin und zurück, im Kreis, Unterbrechung, ohne Route).
+
+## Burg Engelberg (Inhalt, Teil 1: ohne Innenräume) – `npcs/leonberg/engelberg.lua`, `routines/engelberg.lua`, `dialogs/engelberg.lua`
+- **Bewohner** (eingesetzt mit `leonberg_people()`): Herr Konrad von Engelberg (`castle_lord`, Gilde `castle_guard`,
+  Zweihänder), Frau Irmgard (`castle_lady`), sechs Burgwachen (Sets `castle_gate`/`castle_watch`, je Figur einer),
+  die Köchin Gertrud (`castle_cook`), der Knecht Utz, die Magd Gisela und die Zofe Hiltrud (`castle_servant_m/_f`).
+- **Gilde** `castle_guard` („Burgwache“): Kameraden der Stadtwache, Bürgern und Bauern freundlich, Ausgestoßenen
+  feindlich; zum Helden neutral. Sie gelten als Wachen (`ai/perceptions.lua`: warnen bei gezogener Waffe auf Sicht)
+  und rufen mit der Stimme `guard`.
+- **Schichten** (Tag 06–18, Nacht 18–06): je eine Wache am Tor im Hof (`WP_BURG_HOF_TOR`), eine auf dem Wehrgang
+  (`burg_ring`: `WP_BURG_PATROL_RING_00…23`, offen, hin und zurück, Halt 2 s; Sicht 35 m) und eine im Zwinger
+  (`burg_zwinger`: `…_ZWINGER_00…04`, Halt 4 s). Konrad geht vor- und nachmittags seine Mauern ab
+  (`burg_inspection`, Ecken und Mitten des Wehrgangs), Irmgard zweimal am Tag durch den Hof (`burg_yard`).
+- Bis W9-3 stehen, sitzen und schlafen alle übrigen **im Hof** (je Zeit höchstens einer an einer Stelle:
+  `WP_BURG_TREPPE_<1|2>_HOF/_UNTEN`, `WP_BURG_PFORTE_1_INNEN/_AUSSEN`, `WP_LEO_BURGWEG_PLATEAU`, Tordurchgang
+  `WP_LEO_BURGWEG_103`, vor dem Tor `…_102`). Die Einträge mit `TODO W9-3` ziehen mit welts Innenräumen und
+  Freepoints nach drinnen (Palas, Kemenate, Kapelle, Wachstube, Küche, Gesindehaus; Teil 2).
+- **Dialoge**: Konrad (Begrüßung beim ersten Treffen, wer er ist, die Burg, der Engel im Wappen, die Stadt) mit einem
+  kleinen Botengang: sein Brief (`it_letter_engelberg`) an den Vogt Reinhard im Schloss (`quest_burg_letter`,
+  40 Gulden, 100 EP); Irmgard zwei, Wachen und Gesinde je ein Satz.
+- Tests: `tests/runtime/test_engine_engelberg.cpp` (Orte und Routen in Leonbergs Wegnetz, auch in der CI; mit den
+  erzeugten Daten lokal: Orte am Morgen, eine Runde im Zwinger und auf dem ganzen Wehrgang).
+
 ## Türen (für welts begehbare Häuser)
 - Unverschlossene Tür-Mobs sind für die Wegeplanung kein Hindernis (`walkableLine` geht am Türblatt vorbei weiter,
   höchstens zwei Türen je Linie; ein Türblatt ist kein Boden).
