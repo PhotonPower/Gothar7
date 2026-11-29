@@ -79,7 +79,7 @@ def test_the_castle_pieces(built):
     assert kinds.count("gate") == 1 and kinds.count("stair") == 2 and kinds.count("keep") == 1
     assert kinds.count("hall") == 5 and kinds.count("portcullis") == 1
     assert kinds.count("zwinger") >= 1 and kinds.count("wall") >= 4
-    assert kinds.count("banner") == 5
+    assert kinds.count("banner") == 9  # five outside, four inside (W9-4)
     assert index["stats"]["level"] == pytest.approx(LEVEL)
     for e in index["entries"]:
         assert (tmp / "burg" / Path(e["mesh"]).name).is_file()
@@ -155,7 +155,7 @@ def test_banners_mask_double_sided_in_the_wind(built):
     assert uri.endswith("items/textures/heraldry/engelberg_banner.png")
     repo = Path(__file__).resolve().parents[3]
     assert (repo / "assets/source/items/textures/heraldry/engelberg_banner.png").is_file()
-    assert all(b["pos"][1] > LEVEL + 5 for b in banners)
+    assert sum(b["pos"][1] > LEVEL + 5 for b in banners) >= 5  # outside: high on the walls
 
 
 def test_patrol_points_on_the_wall_walk(built):

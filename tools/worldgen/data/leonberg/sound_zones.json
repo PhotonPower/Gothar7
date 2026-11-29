@@ -24,6 +24,10 @@
     "LEO_BURG_BERGFRIED_VERLIES_INNEN": "keller_gewoelbe",
     "LEO_BURG_SCHMIEDE_INNEN": "schmiede_esse"
   },
+  "areas": [
+    {"note": "W9-4: Musik der Burg Engelberg über dem Plateau (Thema BURG, engine #545)", "type": "music",
+     "value": "BURG", "polygon": [[689.0, -142.0], [758.0, -142.0], [758.0, -98.0], [689.0, -98.0]]}
+  ],
   "townCellM": 5.0,
   "zwingerM": 15.0,
   "forestCellM": 10.0,

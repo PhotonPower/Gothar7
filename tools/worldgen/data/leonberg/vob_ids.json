@@ -1,7 +1,7 @@
 {
  "format": "gothar-vob-ids",
  "version": 1,
- "nextVobId": 44422,
+ "nextVobId": 44440,
  "ids": {
   "group:root": 1,
   "group:cell_2_-6": 2,
@@ -44423,6 +44423,24 @@
   "burgvob:MOB_BURG_WACHSTUBE_BED_2": 44418,
   "burgvob:MOB_BURG_WACHSTUBE_BED_3": 44419,
   "burgvob:PROP_BURG_ZWINGER_CHOPPING_BLOCK_1": 44420,
-  "burgvob:PROP_BURG_ZWINGER_WOODPILE_1": 44421
+  "burgvob:PROP_BURG_ZWINGER_WOODPILE_1": 44421,
+  "burg:banner_05": 44422,
+  "burg:banner_06": 44423,
+  "burg:banner_07": 44424,
+  "burg:banner_08": 44425,
+  "burgvob:PROP_BURG_RITTERSAAL_CANDLESTICK_2": 44426,
+  "burgvob:PROP_BURG_RITTERSAAL_CANDLESTICK_3": 44427,
+  "burgvob:PROP_BURG_RITTERSAAL_RUG_4": 44428,
+  "burgvob:PROP_BURG_RITTERSAAL_RUG_5": 44429,
+  "burgvob:PROP_BURG_RITTERSAAL_COUNTER_1": 44430,
+  "burgvob:PROP_BURG_RITTERSAAL_WEAPON_BOARD_2": 44431,
+  "burgvob:PROP_BURG_RITTERSAAL_WALL_HANGING_3": 44432,
+  "burgvob:PROP_BURG_RITTERSAAL_WALL_HANGING_4": 44433,
+  "burgvob:PROP_BURG_KEMENATE_RUG_1": 44434,
+  "burgvob:PROP_BURG_KEMENATE_WALL_HANGING_2": 44435,
+  "burgvob:MOB_BURG_KEMENATE_CHEST_2": 44436,
+  "burgvob:PROP_BURG_KEMENATE_CANDLESTICK_1": 44437,
+  "burgvob:LIGHT_BURG_KEMENATE_KERZE_1": 44438,
+  "burgvob:LEVER_BURG_TOR_WINDE": 44439
  }
 }

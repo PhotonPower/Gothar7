@@ -110,6 +110,7 @@ SIZE = {
     "chopping_block": (0.6, 0.6),
     "woodpile": (1.6, 0.8),
     "pot": (0.5, 0.5),
+    "counter": (1.8, 0.64),
     "bones": (1.0, 1.0),
 }
 # hung on the wall: the model's origin is on the wall
@@ -574,7 +575,7 @@ class Furnisher:
                     self.plan.name("WAPPEN", rm, "arms"),
                     (c[0] + front[0] * 0.03, h, c[1] + front[1] * 0.03),
                     front,
-                    mesh="ARMS",
+                    mesh="@wappen",
                 )
             elif kind == "lever":
                 comp = {
@@ -751,6 +752,7 @@ def _door(
     w: WOpen,
     opened: bool,
     wall_in: float | None = None,
+    definition: str = "door",
 ) -> None:
     """A door mob in the opening ``w``: the hinge at one jamb ``DOOR_INSET_M`` inside the outer
     face (``wall_in``: inside a partition's face), the blade along the model's +X across the
@@ -762,7 +764,7 @@ def _door(
     off = (width - DOOR_W_M) / 2
     inset = DOOR_INSET_M if wall_in is None else wall_in
     pos = (hinge[0] + xdir[0] * off - nx * inset, w.y0, hinge[1] + xdir[1] * off - nz * inset)
-    mob: dict[str, Any] = {"definition": "door"}
+    mob: dict[str, Any] = {"definition": definition}  # a script instance (lock, key) or the type
     if opened:
         mob["open"] = True
     plan.vob("mob", name, pos, (nx, nz), mesh="mobs/door.glb", components={"mob": mob})
@@ -1190,7 +1192,13 @@ def _keep_doors(
         cx, cz = (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2
         nx, nz = w.normal
         if w.y0 < level + 1.0:  # the dungeon's door at the court
-            _door(plan, "MOB_BURG_TUER_VERLIES", w, False)
+            _door(
+                plan,
+                "MOB_BURG_TUER_VERLIES",
+                w,
+                False,
+                definition=str(ins.get("verliesDoor", "door")),
+            )
             out = plan.point(
                 "WP_BURG_BERGFRIED_VERLIES_TUER", cx + nx * OUT_M, level, cz + nz * OUT_M
             )
@@ -1318,3 +1326,33 @@ def build_yard(plan: InsidePlan, name: str, spec: dict[str, Any], level: float) 
     x0, z0, x1, z1 = (float(v) for v in spec["rect"])
     room = Room(name, (x0, z0, x1, z1), level, level + 3.0, level + 3.0, beams=False, spec=spec)
     Furnisher(plan).furnish(room, spec.get("items", []), name)
+
+
+def build_winch(plan: InsidePlan, spec: dict[str, Any], level: float) -> Output:
+    """The portcullis' winch (``inside.winch``): a wooden frame with a drum and two cranks on
+    the court side of the gatehouse; a lever mob (``targets`` the portcullis, ``toggle``), its
+    model ``winde.glb`` (front +Z: the hero stands there)."""
+    s = Shape((0.0, 0.0, 0.0))
+    for x in (-0.55, 0.55):  # the two side frames
+        s.box("timber", (x - 0.06, 0.0, -0.3), (x + 0.06, 1.1, -0.18))
+        s.box("timber", (x - 0.06, 0.0, 0.18), (x + 0.06, 1.1, 0.3))
+        s.box("timber", (x - 0.06, 0.0, -0.3), (x + 0.06, 0.1, 0.3))
+        s.box("timber", (x - 0.07, 0.85, -0.3), (x + 0.07, 0.95, 0.3))
+    s.box("boards", (-0.5, 0.75, -0.16), (0.5, 1.05, 0.14))  # the drum
+    s.box("iron", (-0.5, 0.86, -0.18), (0.5, 0.94, 0.16), "yYzZ")  # the chain wound on it
+    for x in (-0.68, 0.68):  # cranks
+        s.box("iron", (x - 0.02, 0.88, -0.02), (x + 0.02, 0.92, 0.3))
+        s.box(
+            "timber", (x - 0.12 if x < 0 else x, 0.86, 0.26), (x if x < 0 else x + 0.12, 0.94, 0.34)
+        )
+    s.box("iron", (-0.03, 0.95, -0.03), (0.03, 3.6, 0.03), "xXzZ")  # chain up into the gatehouse
+    s.body_box((-0.62, 0.0, -0.3), (0.62, 1.1, 0.3))
+    x, z = float(spec["at"][0]), float(spec["at"][1])
+    face = _unit(spec["face"])
+    comp = {
+        "definition": "lever",
+        "targets": [str(t) for t in spec["targets"]],
+        "action": str(spec.get("action", "toggle")),
+    }
+    plan.vob("mob", str(spec["name"]), (x, level, z), face, mesh="@winde", components={"mob": comp})
+    return Output("winde", "winch_model", [s], category=None)
