@@ -68,3 +68,11 @@ Item "it_torch" {
     value = 5,
     weight = 0.5,
 }
+
+-- Burg Engelberg: der Schlüssel zur Verliestür (mobs/engelberg.lua); Herr Konrad und die Torwachen tragen ihn.
+Item "it_key_burg_verlies" {
+    name = "Schlüssel zum Verlies",
+    mesh = "items/it_key.glb",
+    category = "key",
+    value = 0,
+}

@@ -16,6 +16,7 @@
 #include <ostream> // doctest needs it to print std::string operands
 #include <sstream>
 #include <string>
+#include <utility>
 
 using namespace g7;
 
@@ -46,12 +47,13 @@ void runSeconds(Engine& engine, f32 seconds)
     }
 }
 
-/// Metres on the ground plane from the NPC to a way point.
+/// Metres on the ground plane from the NPC to a way point or freepoint.
 f32 distanceTo(Engine& engine, std::string_view npc, std::string_view place)
 {
     const auto wp = engine.waynet().find(place);
-    REQUIRE_MESSAGE(wp.has_value(), place);
-    const Vec3 w = engine.waynet().points()[*wp].position;
+    const auto fp = engine.waynet().findFreepoint(place);
+    REQUIRE_MESSAGE((wp || fp), place);
+    const Vec3 w = wp ? engine.waynet().points()[*wp].position : engine.waynet().freepoints()[*fp].position;
     const f32 x = static_cast<f32>(run(engine, std::format("npc_state('{}').x", npc)).asNumber());
     const f32 z = static_cast<f32>(run(engine, std::format("npc_state('{}').z", npc)).asNumber());
     return glm::length(Vec2(x - w.x, z - w.z));
@@ -92,7 +94,7 @@ TEST_CASE("Engelberg residents: every routine place and patrol point is in Leonb
         for (const script::Value& e : routine->fields.asTable()->array)
         {
             const std::string at(e["at"].asString());
-            CHECK_MESSAGE(waynet.find(at).has_value(), routine->name, ": ", at);
+            CHECK_MESSAGE((waynet.find(at) || waynet.findFreepoint(at)), routine->name, ": ", at);
             CHECK_MESSAGE(engine.scripts()->findInstance("State", e["state"].asString()) != nullptr,
                           routine->name, ": ", e["state"].asString());
             ++entries;
@@ -125,7 +127,7 @@ TEST_CASE("Engelberg residents: every routine place and patrol point is in Leonb
 
 TEST_CASE(
     "Engelberg residents: in the morning they are at their places in the castle, the guards walk the wall "
-    "and the Zwinger (with the generated town)")
+    "and the Zwinger, the night shift sleeps (with the generated town)")
 {
     if (!std::filesystem::exists(kGenerated))
     {
@@ -153,13 +155,26 @@ TEST_CASE(
     run(engine, "Story.burg_seen = {} on('npc_arrived', function(npc, target) "
                 "Story.burg_seen[npc] = (Story.burg_seen[npc] or '') .. string.upper(target) .. ' ' end)");
     runSeconds(engine, 45.0f);
-    // At their places in the yard.
-    CHECK(distanceTo(engine, "npc_burg_gate_day", "WP_BURG_HOF_TOR") < 1.5f);
+    // At their places: the gate guard under the arch, the lady reading in her chamber upstairs, the cook at
+    // the hearth, the maid sweeping the servants' room; the night shift asleep in the guard room.
+    CHECK(distanceTo(engine, "npc_burg_gate_day", "FP_STAND_BURG_TOR_01") < 3.0f);
     CHECK(run(engine, "npc_state('npc_burg_gate_day').state").asString() == "zs_stand_guarding");
-    CHECK(distanceTo(engine, "npc_burg_irmgard", "WP_BURG_TREPPE_1_HOF") < 1.5f);
-    CHECK(distanceTo(engine, "npc_burg_maid", "WP_LEO_BURGWEG_PLATEAU") < 1.5f);
+    CHECK(distanceTo(engine, "npc_burg_irmgard", "FP_READ_BURG_KEMENATE_02") < 1.0f);
+    CHECK(run(engine, "npc_state('npc_burg_irmgard').ambient").asString() == "read");
+    CHECK(distanceTo(engine, "npc_burg_cook", "FP_COOK_BURG_KUECHE_01") < 1.0f);
+    CHECK(run(engine, "npc_state('npc_burg_cook').ambient").asString() == "cook");
+    CHECK(distanceTo(engine, "npc_burg_maid", "FP_SWEEP_BURG_GESINDESTUBE_01") < 1.5f);
     CHECK(run(engine, "npc_state('npc_burg_maid').ambient").asString() == "sweep");
-    CHECK(distanceTo(engine, "npc_burg_gate_night", "WP_BURG_TREPPE_2_UNTEN") < 1.5f);
+    CHECK(distanceTo(engine, "npc_burg_servant_m", "FP_CHOP_BURG_ZWINGER_01") < 1.0f);
+    for (const char* npc : {"npc_burg_gate_night", "npc_burg_ring_night", "npc_burg_zwinger_night"})
+    {
+        CHECK_MESSAGE(run(engine, std::format("npc_state('{}').mob", npc)).asString() == "bed",
+                      std::string(npc));
+    }
+    CHECK(distanceTo(engine, "npc_burg_gate_night", "WP_BURG_WACHSTUBE") < 6.0f);
+    CHECK(distanceTo(engine, "npc_burg_ring_night", "WP_BURG_WACHSTUBE") < 6.0f);
+    CHECK(distanceTo(engine, "npc_burg_zwinger_night", "WP_BURG_BERGFRIED_TUERMER") <
+          4.0f); // the keep's top room
     // The patrols: on their routes, walking from point to point.
     CHECK(run(engine, "npc_state('npc_burg_ring_day').state").asString() == "zs_patrol");
     CHECK(run(engine, "patrol_state('npc_burg_ring_day').route").asString() == "burg_ring");
@@ -178,4 +193,68 @@ TEST_CASE(
     CHECK(ring.find("RING_22 WP_BURG_PATROL_RING_23 WP_BURG_PATROL_RING_22") != std::string::npos);
     // On the wall walk, not fallen into the yard.
     CHECK(run(engine, "npc_state('npc_burg_ring_day').y").asNumber() > 100.0);
+}
+
+TEST_CASE(
+    "Engelberg residents: in the evening the lord and lady eat at the table, at night everybody sleeps in "
+    "a bed (with the generated town)")
+{
+    if (!std::filesystem::exists(kGenerated))
+    {
+        MESSAGE("skipped: Leonberg's generated files are not here");
+        return;
+    }
+    EngineConfig config;
+    config.appName = "engelberg";
+    config.headless = true;
+    config.world = fs::fromUtf8("worlds/leonberg/leonberg.g7world");
+    config.start = "START_LEO_BURGPLATEAU";
+    config.startTime = "18:20";
+    config.fixedFrameSeconds = 1.0 / 60.0;
+    Engine engine(std::move(config));
+    auto result = engine.init();
+    REQUIRE_MESSAGE(result.ok(), (result.ok() ? "" : result.error().message));
+    runSeconds(engine, 40.0f);
+    // The evening meal: at the high table in the hall, the guards of the day shift in the guard room.
+    for (const char* npc : {"npc_burg_konrad", "npc_burg_irmgard"})
+    {
+        CHECK_MESSAGE(run(engine, std::format("npc_state('{}').mob", npc)).asString() == "table",
+                      std::string(npc));
+        CHECK_MESSAGE(distanceTo(engine, npc, "WP_BURG_RITTERSAAL") < 8.0f, std::string(npc));
+    }
+    CHECK(run(engine, "npc_state('npc_burg_gate_day').mob").asString() == "table");
+
+    // Night: the lord and lady in the chamber, the maid in the room next to it, the day shift in the guard
+    // room, the servants in their chambers (the Zwinger guard's way to the keep's tower room is long: the
+    // morning case finds the night shift's one there). Bedtime: they walk there (up the stairs of the hall,
+    // into the guard room and the servants' chambers).
+    run(engine, "time(22, 5)");
+    runSeconds(engine, 70.0f);
+    const std::array<std::pair<const char*, const char*>, 8> beds = {{
+        {"npc_burg_konrad", "WP_BURG_KEMENATE"},
+        {"npc_burg_irmgard", "WP_BURG_KEMENATE"},
+        {"npc_burg_lady_maid", "WP_BURG_STUBE"},
+        {"npc_burg_gate_day", "WP_BURG_WACHSTUBE"},
+        {"npc_burg_ring_day", "WP_BURG_WACHSTUBE"},
+        {"npc_burg_cook", "WP_BURG_GESINDE_KAMMER_1"},
+        {"npc_burg_maid", "WP_BURG_GESINDE_KAMMER_1"},
+        {"npc_burg_servant_m", "WP_BURG_GESINDE_KAMMER_2"},
+    }};
+    for (const auto& [npc, room] : beds)
+    {
+        CHECK_MESSAGE(run(engine, std::format("npc_state('{}').mob", npc)).asString() == "bed",
+                      std::string(npc));
+        CHECK_MESSAGE(distanceTo(engine, npc, room) < 8.0f, std::string(npc), " ", std::string(room));
+    }
+    // The night shift: the gate guard under the arch, the patrols on their routes.
+    CHECK(distanceTo(engine, "npc_burg_gate_night", "FP_STAND_BURG_TOR_02") < 3.0f);
+    CHECK(run(engine, "npc_state('npc_burg_ring_night').state").asString() == "zs_patrol");
+
+    // Morning: up from the beds (standing beside a bed no line is walkable - the way starts outside the
+    // slot), the day shift back at the gate, the cook at the hearth.
+    run(engine, "time(6, 10)");
+    runSeconds(engine, 50.0f);
+    CHECK(distanceTo(engine, "npc_burg_gate_day", "FP_STAND_BURG_TOR_01") < 3.0f);
+    CHECK(run(engine, "npc_state('npc_burg_gate_day').mob").asString().empty());
+    CHECK(distanceTo(engine, "npc_burg_cook", "FP_COOK_BURG_KUECHE_01") < 1.0f);
 }
