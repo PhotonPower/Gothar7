@@ -92,6 +92,12 @@
       "context": "data/guilds.lua",
       "status": "entwurf"
     },
+    "data.guilds.name_16": {
+      "de": "Burgwache",
+      "text": "Castle guard",
+      "context": "data/guilds.lua",
+      "status": "entwurf"
+    },
     "data.teaching.attribute_names_01": {
       "de": "Stärke",
       "text": "Strength",
@@ -150,6 +156,294 @@
       "de": "Einhand",
       "text": "One-Handed",
       "context": "data/teaching.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_cook_hello_01": {
+      "de": "Was gibt es heute zu essen?",
+      "text": "What's to eat today?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_cook_hello_02": {
+      "de": "Für die Herrschaft Wildbret, für die Wachen Hirsebrei. Und für dich, was übrig bleibt.",
+      "text": "Venison for the lord and lady, millet porridge for the guards. And for you, whatever is left.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_gate_day_hello_01": {
+      "de": "Was ist das hier für eine Burg?",
+      "text": "What castle is this?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_gate_day_hello_02": {
+      "de": "Engelberg. Herr Konrad sitzt hier, und wir passen auf, dass es so bleibt.",
+      "text": "Engelberg. Sir Konrad holds it, and we make sure it stays that way.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_gate_night_hello_01": {
+      "de": "Alles ruhig?",
+      "text": "All quiet?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_gate_night_hello_02": {
+      "de": "Nachts ist es hier oben immer ruhig. Bis es das nicht mehr ist.",
+      "text": "Up here the nights are always quiet. Until they aren't.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_irmgard_life_01": {
+      "de": "Wie lebt es sich hier oben?",
+      "text": "What is life like up here?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_irmgard_life_02": {
+      "de": "Im Sommer sieht man bis zu den Bergen der Alb. Im Winter sieht man nur Nebel und hört den Wind an den Zinnen.",
+      "text": "In summer you can see as far as the hills of the Alb. In winter you see nothing but fog and hear the wind in the battlements.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_irmgard_life_03": {
+      "de": "Und jedes Fass Wein muss den Burgweg herauf. Frag die Knechte, was sie davon halten.",
+      "text": "And every cask of wine has to come up the castle road. Ask the servants what they think of that.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_irmgard_who_01": {
+      "de": "Wer seid Ihr, Herrin?",
+      "text": "Who are you, my lady?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_irmgard_who_02": {
+      "de": "Irmgard von Engelberg. Mein Mann führt die Wachen, ich führe alles andere.",
+      "text": "Irmgard of Engelberg. My husband commands the guards, I command everything else.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_angel_01": {
+      "de": "Warum steht ein Engel in Eurem Wappen?",
+      "text": "Why is there an angel in your coat of arms?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_angel_02": {
+      "de": "Der Berg hieß schon Engelberg, bevor hier ein Stein auf dem anderen lag.",
+      "text": "This hill was called Engelberg long before one stone was laid on another here.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_angel_03": {
+      "de": "Die Alten erzählen, ein Engel habe auf dem Gipfel gestanden und ins Tal geschaut, als die ersten Siedler kamen.",
+      "text": "The old folk say an angel stood on the summit and looked down into the valley when the first settlers came.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_angel_04": {
+      "de": "Mein Großvater hat ihn ins Wappen genommen. Ein Engel, der wacht. Nichts anderes tun wir hier oben.",
+      "text": "My grandfather put it in his arms. An angel who keeps watch. That is all we do up here.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_castle_01": {
+      "de": "Erzählt mir von der Burg.",
+      "text": "Tell me about the castle.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_castle_02": {
+      "de": "Eine Ringmauer, ein Zwinger zum Grat hin, der Bergfried und der Palas. Mehr braucht es nicht.",
+      "text": "A curtain wall, a Zwinger towards the ridge, the keep and the hall. No more is needed.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_castle_03": {
+      "de": "Das Tor hat ein Fallgatter. Wer hier herein will, kommt über den Burgweg, und den sehen wir vom ersten Schritt an.",
+      "text": "The gate has a portcullis. Whoever wants in comes up the castle road, and we see him from his first step.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_castle_04": {
+      "de": "Sechs Mann halten Wache, Tag und Nacht. Auf der Mauer, im Zwinger und am Tor.",
+      "text": "Six men keep watch, day and night. On the wall, in the Zwinger and at the gate.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_01": {
+      "de": "Kann ich Euch einen Dienst erweisen?",
+      "text": "Can I do you a service?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_02": {
+      "de": "Vielleicht. Meine Wachen sehen seit Tagen nachts Feuer im Wald, westlich der Stadt.",
+      "text": "Perhaps. For days now my guards have seen fires at night in the forest west of the town.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_03": {
+      "de": "Bring diesen Brief zu Reinhard, dem Vogt. Er sitzt im Schloss in der Stadt. Gib ihn keinem anderen.",
+      "text": "Take this letter to Reinhard, the Vogt. He sits in the castle in the town. Give it to no one else.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_done_01": {
+      "de": "Der Vogt hat Euren Brief.",
+      "text": "The Vogt has your letter.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_done_02": {
+      "de": "Gut. Dann wissen sie unten jetzt, was wir hier oben sehen.",
+      "text": "Good. Then they know down there what we see up here.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_errand_done_03": {
+      "de": "Du bist zuverlässig. Das merke ich mir.",
+      "text": "You are reliable. I'll remember that.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_greet_01": {
+      "de": "Ein Fremder in meinem Hof. Meine Wachen haben dich schon gesehen, als du unten an der Kehre warst.",
+      "text": "A stranger in my yard. My guards saw you when you were still down at the hairpin bend.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_greet_02": {
+      "de": "Solange du dein Schwert stecken lässt, bist du auf Engelberg willkommen.",
+      "text": "As long as you keep your sword sheathed, you are welcome at Engelberg.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_town_01": {
+      "de": "Was habt Ihr mit Leonberg zu schaffen?",
+      "text": "What business do you have with Leonberg?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_town_02": {
+      "de": "Die Stadt hat ihre Mauern und ihren Vogt. Ich habe den Berg darüber.",
+      "text": "The town has its walls and its Vogt. I have the hill above it.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_town_03": {
+      "de": "Von meinem Wehrgang sehe ich jede Straße, die nach Leonberg führt. Was dort kommt, sehe ich lange vor dem Torwächter.",
+      "text": "From my wall walk I see every road that leads to Leonberg. Whatever comes along them, I see long before the gatekeeper.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_town_04": {
+      "de": "Reinhard unten im Schloss treibt die Abgaben ein. Ich sorge dafür, dass es etwas gibt, das man eintreiben kann.",
+      "text": "Reinhard down in the castle collects the levies. I make sure there is something left to collect.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_who_01": {
+      "de": "Wer seid Ihr?",
+      "text": "Who are you?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_who_02": {
+      "de": "Konrad von Engelberg, Ritter und Herr dieser Burg. Mein Vater hat sie gebaut, mein Großvater den Berg gerodet.",
+      "text": "Konrad of Engelberg, knight and lord of this castle. My father built it, my grandfather cleared the hill.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_konrad_who_03": {
+      "de": "Ich halte sie für den Grafen. Und ich halte sie gut.",
+      "text": "I hold it for the count. And I hold it well.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_lady_maid_hello_01": {
+      "de": "Du dienst der Herrin?",
+      "text": "You serve the lady?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_lady_maid_hello_02": {
+      "de": "Seit sie aus Calw heraufgekommen ist. Sie ist streng, aber gerecht.",
+      "text": "Ever since she came up here from Calw. She is strict, but fair.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_maid_hello_01": {
+      "de": "Fegst du den ganzen Tag?",
+      "text": "Do you sweep all day?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_maid_hello_02": {
+      "de": "Jeder Karren bringt Dreck vom Burgweg herein. Und die Wachen erst, mit ihren Stiefeln.",
+      "text": "Every cart brings dirt in from the castle road. And the guards, with their boots, even more.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_ring_day_hello_01": {
+      "de": "Was siehst du von hier oben?",
+      "text": "What do you see from up here?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_ring_day_hello_02": {
+      "de": "Die ganze Stadt, die Straße nach Westen und jeden, der den Burgweg heraufkommt. Dich auch.",
+      "text": "The whole town, the road to the west and everyone who comes up the castle road. You too.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_ring_night_hello_01": {
+      "de": "Kalt auf der Mauer?",
+      "text": "Cold up on the wall?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_ring_night_hello_02": {
+      "de": "Der Wind kommt vom Grat. Im Winter frieren dir die Finger am Schwertgriff fest.",
+      "text": "The wind comes off the ridge. In winter your fingers freeze to the sword hilt.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_servant_m_hello_01": {
+      "de": "Viel Holz für eine Burg.",
+      "text": "That's a lot of wood for one castle.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_servant_m_hello_02": {
+      "de": "Die Küche frisst es, die Kamine im Palas fressen es. Und hinauf tragen muss ich es auch.",
+      "text": "The kitchen eats it, the fireplaces in the hall eat it. And I'm the one who carries it up.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_zwinger_day_hello_01": {
+      "de": "Was bewachst du hier?",
+      "text": "What are you guarding here?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_zwinger_day_hello_02": {
+      "de": "Den Zwinger. Wer über die Außenmauer klettert, steht hier zwischen zwei Mauern. Und vor mir.",
+      "text": "The Zwinger. Whoever climbs the outer wall stands here between two walls. And in front of me.",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_zwinger_night_hello_01": {
+      "de": "Gehst du hier die ganze Nacht auf und ab?",
+      "text": "Do you walk up and down here all night?",
+      "context": "dialogs/engelberg.lua",
+      "status": "entwurf"
+    },
+    "dia_burg_zwinger_night_hello_02": {
+      "de": "Hin und her, bis die Sonne kommt. Irgendwer muss es tun.",
+      "text": "Back and forth until the sun comes up. Somebody has to do it.",
+      "context": "dialogs/engelberg.lua",
       "status": "entwurf"
     },
     "dia_farmer_woman_ring.quest_success_01": {
@@ -824,6 +1118,30 @@
       "context": "dialogs/castle.lua",
       "status": "entwurf"
     },
+    "dia_leo_vogt_engelberg.quest_success_01": {
+      "de": "Der Vogt hat Herrn Konrads Brief. Er will Männer in den Wald schicken.",
+      "text": "The Vogt has Sir Konrad's letter. He means to send men into the forest.",
+      "context": "dialogs/castle.lua",
+      "status": "entwurf"
+    },
+    "dia_leo_vogt_engelberg_01": {
+      "de": "Ich bringe einen Brief von Herrn Konrad auf Engelberg.",
+      "text": "I bring a letter from Sir Konrad of Engelberg.",
+      "context": "dialogs/castle.lua",
+      "status": "entwurf"
+    },
+    "dia_leo_vogt_engelberg_02": {
+      "de": "Von Konrad? Der schreibt nur, wenn er etwas sieht, das ihm nicht gefällt. Gib her.",
+      "text": "From Konrad? He only writes when he sees something he doesn't like. Give it here.",
+      "context": "dialogs/castle.lua",
+      "status": "entwurf"
+    },
+    "dia_leo_vogt_engelberg_03": {
+      "de": "Feuer im Wald. Ich schicke morgen ein paar Männer hin. Hier, für den Weg den Berg hinauf und wieder herunter.",
+      "text": "Fires in the forest. I'll send a few men out tomorrow. Here, for the way up the hill and back down.",
+      "context": "dialogs/castle.lua",
+      "status": "entwurf"
+    },
     "dia_leo_vogt_hello_01": {
       "de": "Wer seid Ihr?",
       "text": "Who are you?",
@@ -1235,6 +1553,18 @@
     "it_letter_council.text": {
       "de": "An den Rat der Stadt Leonberg,\n\ndas Lager am Waldrand bittet um Salz und Eisen für den Winter. Der Überbringer ist ein Mann, dem man trauen kann.\n\n- Der Vogt",
       "text": "To the council of the town of Leonberg,\n\nthe camp at the forest's edge asks for salt and iron for the winter. The bearer is a man who can be trusted.\n\n- The Reeve",
+      "context": "items/documents.lua",
+      "status": "entwurf"
+    },
+    "it_letter_engelberg.name": {
+      "de": "Brief mit dem Engelsiegel",
+      "text": "Letter with the angel seal",
+      "context": "items/documents.lua",
+      "status": "entwurf"
+    },
+    "it_letter_engelberg.text": {
+      "de": "Reinhard,\n\nmeine Wachen sehen seit sieben Nächten Feuer im Wald westlich der Stadt, immer an derselben Stelle. Köhler sind es nicht. Schick ein paar Männer hin, ehe sie näher kommen.\n\n- Konrad von Engelberg",
+      "text": "Reinhard,\n\nfor seven nights my guards have seen fires in the forest west of the town, always in the same place. They are not charcoal burners. Send a few men there before they come closer.\n\n- Konrad of Engelberg",
       "context": "items/documents.lua",
       "status": "entwurf"
     },
@@ -1892,6 +2222,78 @@
       "context": "npcs/camp/bandits.lua",
       "status": "entwurf"
     },
+    "npc_burg_cook.name": {
+      "de": "Gertrud, Köchin auf der Burg",
+      "text": "Gertrud, cook at the castle",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_gate_day.name": {
+      "de": "Berthold, Torwache der Burg",
+      "text": "Berthold, castle gate guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_gate_night.name": {
+      "de": "Diether, Torwache der Burg",
+      "text": "Diether, castle gate guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_irmgard.name": {
+      "de": "Frau Irmgard von Engelberg",
+      "text": "Lady Irmgard of Engelberg",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_konrad.name": {
+      "de": "Herr Konrad von Engelberg",
+      "text": "Sir Konrad of Engelberg",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_lady_maid.name": {
+      "de": "Hiltrud, Zofe der Burgherrin",
+      "text": "Hiltrud, the lady's maid",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_maid.name": {
+      "de": "Gisela, Magd auf der Burg",
+      "text": "Gisela, maid at the castle",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_ring_day.name": {
+      "de": "Wolfram, Burgwache",
+      "text": "Wolfram, castle guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_ring_night.name": {
+      "de": "Eberhard, Burgwache",
+      "text": "Eberhard, castle guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_servant_m.name": {
+      "de": "Utz, Knecht auf der Burg",
+      "text": "Utz, farmhand at the castle",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_zwinger_day.name": {
+      "de": "Ortolf, Burgwache",
+      "text": "Ortolf, castle guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
+    "npc_burg_zwinger_night.name": {
+      "de": "Gerung, Burgwache",
+      "text": "Gerung, castle guard",
+      "context": "npcs/leonberg/engelberg.lua",
+      "status": "entwurf"
+    },
     "npc_camp_hexer.name": {
       "de": "Kräuterhexer",
       "text": "Hedge Wizard",
@@ -2106,6 +2508,18 @@
       "de": "Held",
       "text": "Hero",
       "context": "npcs/hero.lua",
+      "status": "entwurf"
+    },
+    "quest_burg_letter.description": {
+      "de": "Herr Konrad von Engelberg gab mir einen Brief für Reinhard, den Vogt im Schloss von Leonberg. Ich soll ihn keinem anderen geben.",
+      "text": "Sir Konrad of Engelberg gave me a letter for Reinhard, the Vogt in Leonberg's castle. I am to give it to no one else.",
+      "context": "quests/engelberg_letter.lua",
+      "status": "entwurf"
+    },
+    "quest_burg_letter.name": {
+      "de": "Feuer im Wald",
+      "text": "Fires in the forest",
+      "context": "quests/engelberg_letter.lua",
       "status": "entwurf"
     },
     "quest_farm_work.description": {

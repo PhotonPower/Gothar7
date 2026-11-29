@@ -50,3 +50,22 @@ Info "dia_leo_castle_scribe_hello" {
         say(npc, "Abgaben, Urteile, Briefe an den Grafen. Was der Vogt sagt, steht am Abend hier.")
     end,
 }
+
+-- Burg Engelberg: Herrn Konrads Brief (quests/engelberg_letter.lua).
+Info "dia_leo_vogt_engelberg" {
+    npc = "npc_leo_vogt",
+    nr = 4,
+    description = "Ich bringe einen Brief von Herrn Konrad auf Engelberg.",
+    condition = function()
+        return quest_status("quest_burg_letter") == "running" and item_count("it_letter_engelberg") > 0
+    end,
+    run = function(npc)
+        say(npc, "Von Konrad? Der schreibt nur, wenn er etwas sieht, das ihm nicht gefällt. Gib her.")
+        remove_item("it_letter_engelberg")
+        npc_give_item(npc, "it_letter_engelberg")
+        say(npc, "Feuer im Wald. Ich schicke morgen ein paar Männer hin. Hier, für den Weg den Berg hinauf und wieder herunter.")
+        give_item("it_gulden", 40)
+        add_xp(100)
+        quest_success("quest_burg_letter", "Der Vogt hat Herrn Konrads Brief. Er will Männer in den Wald schicken.")
+    end,
+}

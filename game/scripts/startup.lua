@@ -30,7 +30,12 @@ function leonberg_people()
                            "npc_leo_beggar_f", "npc_leo_musician",
                            -- das Schloss (F1, welt #447)
                            "npc_leo_vogt", "npc_leo_castle_guard_day", "npc_leo_castle_guard_night",
-                           "npc_leo_castle_cook", "npc_leo_castle_scribe" }) do
+                           "npc_leo_castle_cook", "npc_leo_castle_scribe",
+                           -- Burg Engelberg (W9)
+                           "npc_burg_konrad", "npc_burg_irmgard", "npc_burg_gate_day", "npc_burg_gate_night",
+                           "npc_burg_ring_day", "npc_burg_ring_night", "npc_burg_zwinger_day",
+                           "npc_burg_zwinger_night", "npc_burg_cook", "npc_burg_servant_m", "npc_burg_maid",
+                           "npc_burg_lady_maid" }) do
         insert_npc(npc)
     end
 end

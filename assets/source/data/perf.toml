@@ -59,3 +59,13 @@ cam = [743.0, 126.0, -119.0]
 yaw = 95.0
 pitch = -6.0
 times = ["10:00"]
+
+# Burghof (W9, Burgbewohner Teil 1): im Hof der Burg am Tor, Blick nach Osten über den Hof zum Bergfried; die zwölf
+# Bewohner im Hof, auf dem Wehrgang und im Zwinger.
+[[scenario]]
+name = "burghof"
+description = "Burghof Engelberg: Blick vom Tor ueber den Hof, 12 Burgbewohner"
+cam = [702.0, 95.6, -121.0]
+yaw = -90.0
+pitch = -4.0
+times = ["10:00", "21:00"]

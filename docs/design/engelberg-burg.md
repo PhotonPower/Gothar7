@@ -263,3 +263,5 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 ## 6. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).
 - Winde des Fallgatters, Wachgänge und Routinen (W9-4); Stall; abschließbare Verliestür (Mob-Instanz, engine).
+- Die Bewohner Teil 1 (ohne Innenräume) stehen in `docs/modules/ai.md` „Burg Engelberg“ (engine, #543); Teil 2
+  (Innen-Routinen) nutzt die Orte aus 5.4.
