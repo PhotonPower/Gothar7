@@ -173,8 +173,7 @@ TEST_CASE(
     }
     CHECK(distanceTo(engine, "npc_burg_gate_night", "WP_BURG_WACHSTUBE") < 6.0f);
     CHECK(distanceTo(engine, "npc_burg_ring_night", "WP_BURG_WACHSTUBE") < 6.0f);
-    CHECK(distanceTo(engine, "npc_burg_zwinger_night", "WP_BURG_BERGFRIED_TUERMER") <
-          4.0f); // the keep's top room
+    CHECK(distanceTo(engine, "npc_burg_zwinger_night", "WP_BURG_WACHSTUBE") < 6.0f); // the third bed
     // The patrols: on their routes, walking from point to point.
     CHECK(run(engine, "npc_state('npc_burg_ring_day').state").asString() == "zs_patrol");
     CHECK(run(engine, "patrol_state('npc_burg_ring_day').route").asString() == "burg_ring");
@@ -223,19 +222,22 @@ TEST_CASE(
         CHECK_MESSAGE(distanceTo(engine, npc, "WP_BURG_RITTERSAAL") < 8.0f, std::string(npc));
     }
     CHECK(run(engine, "npc_state('npc_burg_gate_day').mob").asString() == "table");
+    // The lady's maid with the servants at the table of the Gesindestube.
+    CHECK(run(engine, "npc_state('npc_burg_lady_maid').mob").asString() == "table");
+    CHECK(distanceTo(engine, "npc_burg_lady_maid", "WP_BURG_GESINDESTUBE") < 6.0f);
 
     // Night: the lord and lady in the chamber, the maid in the room next to it, the day shift in the guard
-    // room, the servants in their chambers (the Zwinger guard's way to the keep's tower room is long: the
-    // morning case finds the night shift's one there). Bedtime: they walk there (up the stairs of the hall,
-    // into the guard room and the servants' chambers).
+    // room (all three beds), the servants in their chambers. Bedtime: they walk there (up the stairs of the
+    // hall, into the guard room and the servants' chambers).
     run(engine, "time(22, 5)");
     runSeconds(engine, 70.0f);
-    const std::array<std::pair<const char*, const char*>, 8> beds = {{
+    const std::array<std::pair<const char*, const char*>, 9> beds = {{
         {"npc_burg_konrad", "WP_BURG_KEMENATE"},
         {"npc_burg_irmgard", "WP_BURG_KEMENATE"},
         {"npc_burg_lady_maid", "WP_BURG_STUBE"},
         {"npc_burg_gate_day", "WP_BURG_WACHSTUBE"},
         {"npc_burg_ring_day", "WP_BURG_WACHSTUBE"},
+        {"npc_burg_zwinger_day", "WP_BURG_WACHSTUBE"},
         {"npc_burg_cook", "WP_BURG_GESINDE_KAMMER_1"},
         {"npc_burg_maid", "WP_BURG_GESINDE_KAMMER_1"},
         {"npc_burg_servant_m", "WP_BURG_GESINDE_KAMMER_2"},

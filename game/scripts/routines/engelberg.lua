@@ -1,9 +1,8 @@
 -- Tagesabläufe der Burg Engelberg (W9-4): Wachgänge im Freien, dazu welts Innenräume aus W9-3
 -- (engelberg-burg.md 5.4): Messe in der Kapelle am Morgen, Mahlzeiten an der Tafel im Rittersaal (Herrschaft), in der
 -- Wachstube (Wachen) bzw. in der Gesindestube und Küche (Gesinde), die Nacht in den Betten (zs_sleep nimmt das
--- nächste freie Bett beim Schlafplatz: Kemenate 2, Stube 1, Gesindekammern 2 + 2; von der schlafenden Schicht Tor-
--- und Mauerwache in der Wachstube, die Zwingerwache im Türmergeschoss des Bergfrieds - das dritte Bett der Wachstube
--- ist vom einzigen Wegpunkt des Raums aus nicht erreichbar, welt W9-4).
+-- nächste freie Bett beim Schlafplatz: Kemenate 2, Stube 1, Wachstube 3 für die schlafende Schicht, Gesindekammern
+-- 2 + 2).
 --
 -- Wachen in zwei Schichten (Tag 06-18, Nacht 18-06): je eine am Tor (unter dem Bogen, Blick zum Burgweg), eine
 -- auf dem Wehrgang (offene Runde vom einen Ende am Torhaus zum anderen und zurück) und eine im Zwinger.
@@ -67,21 +66,21 @@ Routine "rtn_burg_irmgard" {
     { from = "21:00", to = "06:00", state = "zs_sleep", at = "wp_burg_kemenate" },
 }
 
-Routine "rtn_burg_lady_maid" { -- an der Seite der Burgherrin; isst mit der Köchin in der Küche
+Routine "rtn_burg_lady_maid" { -- an der Seite der Burgherrin; isst mit dem Gesinde in der Gesindestube
     { from = "06:00", to = "07:00", state = "zs_pray", at = "wp_burg_kapelle_2" },
-    { from = "07:00", to = "08:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "07:00", to = "08:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
     { from = "08:00", to = "11:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
     { from = "11:00", to = "12:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_02" },
-    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "12:00", to = "13:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
     { from = "13:00", to = "16:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
     { from = "16:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_stube_02" },
-    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_kueche" },
+    { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_gesindestube" },
     { from = "19:00", to = "22:00", state = "zs_stand", at = "fp_stand_burg_vorraum_01" },
     { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_stube" },
 }
 
 -- Die Wachen: die Torwache unter dem Bogen, Blick zum Burgweg; die schlafende Schicht (Tagschicht 22-06,
--- Nachtschicht 07-15) in den Betten der Wachstube bzw. die Zwingerwache im Türmergeschoss.
+-- Nachtschicht 07-15) in den drei Betten der Wachstube.
 Routine "rtn_burg_gate_day" {
     { from = "06:00", to = "18:00", state = "zs_stand_guarding", at = "fp_stand_burg_tor_01" },
     { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
@@ -114,13 +113,13 @@ Routine "rtn_burg_zwinger_day" {
     { from = "06:00", to = "18:00", state = "zs_patrol", at = "wp_burg_patrol_zwinger_00", patrol = "burg_zwinger" },
     { from = "18:00", to = "19:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
     { from = "19:00", to = "22:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_02" },
-    { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_bergfried_tuermer" },
+    { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_burg_wachstube" },
 }
 
 Routine "rtn_burg_zwinger_night" {
     { from = "18:00", to = "06:00", state = "zs_patrol", at = "wp_burg_patrol_zwinger_00", patrol = "burg_zwinger" },
     { from = "06:00", to = "07:00", state = "zs_sit_table", at = "wp_burg_wachstube" },
-    { from = "07:00", to = "15:00", state = "zs_sleep", at = "wp_burg_bergfried_tuermer" },
+    { from = "07:00", to = "15:00", state = "zs_sleep", at = "wp_burg_wachstube" },
     { from = "15:00", to = "18:00", state = "zs_smalltalk", at = "fp_smalltalk_burg_wachstube_02" },
 }
 
