@@ -232,17 +232,15 @@ class AiSystem { public: void fixedUpdate(world::World&, script::ScriptVm&, f64 
 - **Schichten** (Tag 06–18, Nacht 18–06): je eine Wache am Tor (`FP_STAND_BURG_TOR_01` bzw. nachts `_02`, unter
   dem Bogen mit Blick zum Burgweg), eine auf dem Wehrgang (`burg_ring`: `WP_BURG_PATROL_RING_00…23`, offen, hin und zurück, Halt 2 s;
   Sicht 35 m) und eine im Zwinger (`burg_zwinger`: `…_ZWINGER_00…04`, Halt 4 s). Die freie Schicht isst in der
-  Wachstube, sitzt bzw. plaudert dort und schläft (Tagschicht 22–06, Nachtschicht 07–15): Tor- und Mauerwache in der
-  Wachstube, die Zwingerwache im Bett des Türmergeschosses im Bergfried (das dritte Bett der Wachstube steht hinter den
-  anderen und ist vom Wegpunkt des Raums aus nicht erreichbar; Hinweis an welt).
+  Wachstube, sitzt bzw. plaudert dort und schläft in ihren drei Betten (Tagschicht 22–06, Nachtschicht 07–15).
 - **Tagesablauf** (Teil 2, Orte aus welts W9-3, `engelberg-burg.md` 5.4): Messe in der Kapelle um 6 (Konrad,
   Irmgard, Hiltrud; `zs_pray`), Mahlzeiten um 7, 12 und 18 Uhr an der Tafel im Rittersaal (`zs_sit_table`),
   Konrad geht vor- und nachmittags die Mauern ab (`burg_inspection`), steht im Rittersaal bzw. Hof, plaudert abends am
   Kamin und liest vor dem Schlafen in der Kemenate; Irmgard liest in der Kemenate, geht zweimal durch den Hof
-  (`burg_yard`) und plaudert mit der Zofe in der Stube. Gertrud kocht am Herd (`zs_cook`), Utz hackt Holz im Zwinger
+  (`burg_yard`) und plaudert mit der Zofe in der Stube; Hiltrud isst mit dem Gesinde in der Gesindestube. Gertrud kocht am Herd (`zs_cook`), Utz hackt Holz im Zwinger
   (`FP_CHOP_BURG_ZWINGER_01`) und arbeitet nachmittags am Amboss der Schmiede, Gisela fegt Hof und Gesindestube.
   Nachts schlafen alle in Betten: `zs_sleep` nimmt das nächste freie Bett beim Schlafplatz (Kemenate 2, Stube 1,
-  Wachstube 2, Türmer 1, Gesindekammer 1 für Köchin und Magd, Kammer 2 für den Knecht); eigene Bett-Instanzen braucht
+  Wachstube 3, Gesindekammer 1 für Köchin und Magd, Kammer 2 für den Knecht); eigene Bett-Instanzen braucht
   es nicht.
 - **Verlies**: `Mob "mob_burg_door_verlies"` (Tür, Schloss `RLLRLR`, Schlüssel `it_key_burg_verlies`, Besitzer die
   Burgwache). Den Schlüssel tragen Konrad und die beiden Torwachen. welt verweist beim Vob `MOB_BURG_TUER_VERLIES`

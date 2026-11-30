@@ -1298,7 +1298,11 @@ Eiche, Obstbaum, Hasel, Buchs, Gras, Unkraut; `vegetation.py`) und die Props `ca
   Brennholz. Betten und Truhen, für die keine Kammer Platz hat, kommen in die anderen Räume, zuerst in den mit der Haustür
   (Pfarrhaus ZiU: drei Betten für Pfarrer und zwei Mönche, eine kleine Kammer). Jeder Freepoint drinnen hat einen
   Wegpunkt in höchstens 3 m Entfernung mit freier Linie (`WP_…_VOR_<TYP>_<NN>`, um Treppe, Möbel und innere Ecken
-  über `…_UM`): Nach einem Hänger plant die Engine nur mit geraden Stücken bis 3 m neu. Je Kammer ein Licht, ein
+  über `…_UM`): Nach einem Hänger plant die Engine nur mit geraden Stücken bis 3 m neu. Ebenso der Platz neben jedem
+  Bett (der Punkt 0,3 m vor dem Slot, zu dem ein NPC geht): Sieht ihn kein Wegpunkt des Raums auf einer Linie, die eine
+  Kugel von 0,3 m Radius mit 0,1 m Spiel an den Möbeln vorbei überstreicht (Felle zählen nicht, am Geländer des
+  Treppenlochs ab 0,55 m vom Wegpunkt), kommt ein Wegpunkt `WP_…_VOR_BED_<n>` (Nummer wie das Bett) dazu, den der Wegpunkt
+  des Raums sieht (ZL2 oben: die Betten standen zwischen dem Wegpunkt an der Treppe und ihren Plätzen). Je Kammer ein Licht, ein
   Wegpunkt im Durchgang `WP_…_KAMMER_DURCHGANG` (verbunden mit dem Wegpunkt des Raums davor) und `WP_…_KAMMER` 1,2 m
   dahinter; der Durchgang und der gerade Weg dorthin bleiben in beiden Räumen frei. Je Raum eine indoor-Zone
   (`LEO_…_INNEN`, `LEO_…_KAMMER` …). Mob- und Prop-Namen tragen den Raum (`MOB_LEO_…_KAMMER_BED_1`). Beim Herd einer

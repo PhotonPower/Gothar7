@@ -912,3 +912,60 @@ def test_a_window_light_outside_the_rooms_boxes_moves_into_them():
         q = room.clamped(p)
         assert room.cover.buffer(-COVER_IN_M + 1e-3).contains(Point(q))
         assert math.dist(p, q) < 0.6
+
+
+def test_in_leonberg_every_bed_is_reached_from_a_waypoint_of_its_room():
+    """The place beside every bed in the houses (the point 0.3 m outside its slot, where an NPC
+    walks to: EngineNpcMobs) lies on a line from one of its room's waypoints that a sphere of the
+    figure's radius (0.3 m) sweeps past the furniture with 0.1 m to spare (ZL2 upstairs: its beds
+    stood between the room's waypoint and their places)."""
+    import json
+    import re
+
+    from gothar_worldgen.uses.inside import BED_SLOT_M, FLAT, HANGING, PROP_SIZE, SIZE, WALL_BOARDS
+
+    world_path = Path(__file__).resolve().parents[3] / "assets/source/worlds/leonberg"
+    world = json.loads((world_path / "leonberg.g7world").read_text(encoding="utf-8"))
+    sizes = {**PROP_SIZE, **SIZE}
+    skip = {*FLAT, *HANGING, *WALL_BOARDS, "rug", "door"}
+    name = re.compile(r"^(?:MOB|PROP)_(LEO_[A-Z]+_Z[A-Z0-9]+(?:_T\d+)?)_(.+)_(\d+)$")
+
+    def front(rot: list[float]) -> tuple[float, float]:
+        yaw = 2.0 * math.atan2(rot[1], rot[3])
+        return math.sin(yaw), math.cos(yaw)
+
+    def foot(v: dict, kind: str) -> Polygon:
+        (fx, fz), (along, depth) = front(v["rot"]), sizes[kind]
+        x, z = v["pos"][0], v["pos"][2]
+        ax, az = fz * along / 2, -fx * along / 2
+        dx, dz = fx * depth / 2, fz * depth / 2
+        return Polygon([(x - ax - dx, z - az - dz), (x + ax - dx, z + az - dz),
+                        (x + ax + dx, z + az + dz), (x - ax + dx, z - az + dz)])  # fmt: skip
+
+    houses: dict[str, list[tuple[str, str, dict]]] = {}
+    for v in world["vobs"]:
+        m = name.match(v["name"])
+        if m and v.get("mesh"):
+            kind = Path(v["mesh"]).stem
+            room = m.group(2).removesuffix("_" + kind.upper())
+            houses.setdefault(m.group(1), []).append((room, kind, v))
+    checked, tight = 0, []
+    for house, things in houses.items():
+        for room, kind, v in things:
+            if kind != "bed":
+                continue
+            y = v["pos"][1]
+            (fx, fz), out = front(v["rot"]), BED_SLOT_M + 0.3
+            at = (v["pos"][0] + fx * out, v["pos"][2] + fz * out)
+            solid = [foot(o, k) for _, k, o in things
+                     if k in sizes and k not in skip and abs(o["pos"][1] - y) < 0.5]  # fmt: skip
+            tag = f"WP_{house}_{room}"
+            wps = [(p["pos"][0], p["pos"][2]) for p in world["waynet"]["points"]
+                   if p["name"].startswith(tag) and abs(p["pos"][1] - y) < 0.5]  # fmt: skip
+            spare = max((min(LineString([w, at]).distance(s) for s in solid) - 0.3 for w in wps),
+                        default=-1.0)  # fmt: skip
+            checked += 1
+            if spare < 0.1:
+                tight.append((v["name"], round(spare, 3)))
+    assert checked >= 20
+    assert not tight, tight

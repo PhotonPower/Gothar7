@@ -4,6 +4,7 @@
 # bed/t_stand_up (onto the bed and back: bed centre 0.75 m in front of the slot, lying surface 0.45 m).
 # The bed runs along X with its long side to the slot; the figure lies along it, head end at -X of the
 # mob (to the left seen from the slot) - turned in the pelvis, so the root motion carries no yaw.
+# bed/s_lie holds the root where t_lie_down ends and t_stand_up starts (on the bed, no motion).
 
 set = "mob"
 depends = ["none"]
@@ -83,7 +84,7 @@ helper = true
 [[clip]]
 name = "mob/bed/s_lie"
 keyframe = "keyposes"
-params = { base = "mob/bed/s_lie_source", keys = [[0, "lie"], [60, "lie"]], poses = { lie = { move = { pelvis = [0.1, -0.24, 0.0] }, rotate = { pelvis = [["Z", -90]] } } } }
+params = { base = "mob/bed/s_lie_source", keys = [[0, "lie"], [60, "lie"]], poses = { lie = { move = { root = [0.0, -0.75, 0.45], pelvis = [0.1, -0.24, 0.0] }, rotate = { pelvis = [["Z", -90]] } } } }
 
 # --- door ----------------------------------------------------------------------------------------
 

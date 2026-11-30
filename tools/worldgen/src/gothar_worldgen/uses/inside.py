@@ -53,6 +53,7 @@ WALL_BOARDS = {"tool_board", "weapon_board", "wall_hanging", "clothes_hooks"}  #
 LOW_BOARDS = {"clothes_hooks"}  # what hangs from them reaches down to a metre: free floor below
 HANGING = {"sausages": 0.55, "herbs": 0.45}  # from the ceiling: how far they hang down
 HANG_OUT_M = 0.45  # hanging things this far from the wall
+FLAT = {"fur"}  # lies on the floor: a figure walks over it
 HEAD_M = 2.0  # hanging things end above this (over the floor)
 BY_HEARTH = {"bellows", "quench_trough", "firewood"}  # beside the hearth, on either side
 PROP_GAP_M = 0.12  # props stand this close to each other (furniture keeps MOVE_M)
@@ -207,6 +208,8 @@ class _Room:
     tall: list[Polygon] = field(default_factory=list)  # shelves, boards, ...: no lantern above
     props: list[Polygon] = field(default_factory=list)  # household props: close to each other
     hanging: list[Polygon] = field(default_factory=list)  # under the ceiling
+    flat: list[Polygon] = field(default_factory=list)  # on the floor (furs): walked over
+    rail: list[Polygon] = field(default_factory=list)  # the stairwell's opening and its rail
     cover: Polygon | None = field(default=None, repr=False)  # its indoor boxes (zones), lazily
     steps: Polygon | None = None  # the stairs rising in this room (their footprint)
 
@@ -467,6 +470,8 @@ class _House:
         self.tables: list[tuple[float, float]] = []
         self.table_axes: list[tuple[float, float]] = []
         self.beds: list[tuple[tuple[float, float], tuple[float, float]]] = []
+        self.seats: list[tuple[str, Pt]] = []  # (BED_1 ...) where an NPC walks to
+        self.seats_done = 0  # those given their waypoints
         self.stools: list[tuple[float, float]] = []  # stools against a wall (a candle on one)
 
     def vob(self, kind: str, name: str, pos: tuple[float, float], front: tuple[float, float],
@@ -608,6 +613,8 @@ class _House:
         self.vob("mesh", name, centre, front, height=height, mesh=f"props/{kind}.glb")
         if shape is not None:
             self.room.props.append(shape)
+            if kind in FLAT:
+                self.room.flat.append(shape)
             if kind in TALL or kind in WALL_BOARDS:
                 self.room.tall.append(shape)
         return name
@@ -1034,6 +1041,9 @@ class _House:
         room.taken.append(shape)
         if kind == "bed":
             self.beds.append((centre, front))
+            out = BED_SLOT_M + SLOT_OUT_M
+            at = (centre[0] + front[0] * out, centre[1] + front[1] * out)
+            self.seats.append((f"BED_{self.counts['bed']}", at))  # named as the bed's vob
         reach = (SIZE.get(kind) or (0.0, 0.6))[1] / 2 + SLOT.get(kind, 0.6)
         self.keep_way((centre[0] + front[0] * reach, centre[1] + front[1] * reach))
         if kind == "chest":  # a counter: the trader stands at its slot
@@ -1042,16 +1052,28 @@ class _House:
             room.stands.append((slot, (-front[0], -front[1])))
         return True
 
-    def sees(self, a: Pt, b: Pt) -> bool:
+    def sees(self, a: Pt, b: Pt, spare: float = 0.0, seat: bool = False) -> bool:
         """A figure walks from ``a`` straight to the freepoint ``b``: inside the room, past the
-        stairs and the furniture (the freepoint's own furniture just behind it does not count)."""
+        stairs and the furniture (the freepoint's own furniture just behind it does not count);
+        ``spare``: more room on either side; ``seat``: ``b`` is the place beside a bed (its bed
+        stands clear of it, all else counts), from a waypoint, over the furs on the floor."""
         room = self.room
         line = LineString([a, b])
         if not room.poly.buffer(-0.2).contains(line):
             return False
-        lane = line.buffer(FP_LANE_M).difference(Point(b).buffer(FP_LANE_M + 0.15))
+        end = Point(b).buffer(0.0 if seat else FP_LANE_M + 0.15)
+        lane = line.buffer(FP_LANE_M).difference(end)
+        narrow = lane
+        if spare > 0.0:  # the room to spare on the way, not where it sets off
+            wide = line.buffer(FP_LANE_M + spare).difference(Point(a).buffer(FP_LANE_M + spare))
+            lane = lane.union(wide.difference(end))
         steps = [room.steps] if room.steps is not None else []
-        return not any(lane.intersects(t) for t in [*steps, *room.taken, *room.props])
+        props = [t for t in room.props if not (seat and t in room.flat)]
+        things = [*steps, *room.taken, *props]
+        if seat:  # past the stairwell's rail (it has its allowance), from a waypoint beside it
+            off = narrow.difference(Point(a).buffer(SEAT_START_M))
+            return not any((off if t in room.rail else lane).intersects(t) for t in things)
+        return not any(lane.intersects(t) for t in things)
 
     def near_waypoints(self) -> None:
         """Every freepoint of the room gets a waypoint at most ``FP_NEAR_M`` from it in a free
@@ -1094,6 +1116,43 @@ class _House:
             if not self.sees(last, at):
                 self.plan.failed.append({"house": h.id, "what": f"way to {place['name']}",
                                          "reason": "no free line"})  # fmt: skip
+        self.seat_waypoints()
+
+    def seat_waypoints(self) -> None:
+        """The places beside the beds: the engine walks there from the nearest waypoint it sees,
+        a sphere of the figure's radius (here with some room to spare); where none of the room's
+        waypoints sees one, a way to it (``WP_…_VOR_BED_<n>``)."""
+        room, h = self.room, self.h
+        mine = [p for p in self.plan.places if p["house"] == h.id and p["kind"] == "wp"
+                and abs(p.get("y", math.inf) - room.floor) < 0.05
+                and room.poly.buffer(0.05).contains(Point(p["pos"]))]  # fmt: skip
+        for what, at in self.seats[self.seats_done :]:
+            if any(self.sees((w["pos"][0], w["pos"][1]), at, SEAT_SPARE_M, True) for w in mine):
+                continue
+            # one waypoint the room's waypoint sees and which sees the place: the shortest way
+            start = room.entry
+            inner = room.poly.buffer(-(FP_LANE_M + SEAT_SPARE_M))
+            x0, z0, x1, z1 = inner.bounds if not inner.is_empty else (0.0, 0.0, 0.0, 0.0)
+            best: tuple[float, Pt] | None = None
+            for x in np.arange(x0, x1 + 1e-9, SEAT_STEP_M):
+                for z in np.arange(z0, z1 + 1e-9, SEAT_STEP_M):
+                    q = (round(float(x), 3), round(float(z), 3))
+                    d = math.dist(start, q) + math.dist(q, at)
+                    if best is not None and d >= best[0]:
+                        continue
+                    if not inner.contains(Point(q)):
+                        continue
+                    if self.sees(start, q, SEAT_SPARE_M, True) and self.sees(
+                        q, at, SEAT_SPARE_M, True
+                    ):
+                        best = (d, q)
+            if best is None:
+                self.plan.failed.append({"house": h.id, "what": f"way to {what}",
+                                         "reason": "no free line"})  # fmt: skip
+                continue
+            self.add_wp(f"WP_{self.tag}_VOR_{what}", best[1], f"WP_{self.tag}")
+            mine.append(self.plan.places[-1])
+        self.seats_done = len(self.seats)
 
     def add_wp(self, name: str, pos: Pt, link: str) -> None:
         self.plan.places.append({"kind": "wp", "name": name, "house": self.h.id,
@@ -1206,6 +1265,11 @@ RAIL_CLEAR_M = 0.4
 FP_NEAR_M = 3.0  # a freepoint has a waypoint this near in a free line (engine's strict replan)
 FP_LANE_M = 0.3  # the engine's walkable line: spheres this wide (EngineNpcs.cpp)
 FP_CLEAR_M = 0.4  # a way to a freepoint round solid steps (no rail): this far from them
+SEAT_SPARE_M = 0.1  # a way to the place beside a bed: this much more room either side
+SEAT_STEP_M = 0.1  # where its waypoint may go: a grid this fine over the room
+SEAT_START_M = 0.55  # at the stairwell's rail the line counts from this far on (its allowance)
+SLOT_OUT_M = 0.3  # an NPC walks to a point this far outside the slot (EngineNpcMobs.cpp)
+BED_SLOT_M = 0.75  # the bed's slot this far in front of its origin (data/mobs.toml)
 DETOUR_SAMPLE_M = 0.5  # without a way over the corners: places this far apart along the sides
 
 
@@ -1443,6 +1507,7 @@ def _upper(plan: InsidePlan, h: House, e: dict[str, Any], spec: InsideSpec, st: 
     hall = _Room(poly, float(up["floor"]), float(up["ceiling"]), keep, arrive, inward,
                  [hole.buffer(0.15)])  # fmt: skip
     hall.windows = _windows_of(up, poly)
+    hall.rail = list(hall.taken)
     built: dict[str, _Room] = {order[0]: hall}
     entered: dict[str, tuple[str, Any]] = {order[0]: (head, None)}
     for p in sorted(up.get("passages", []), key=lambda q: min(order.index(n) for n in q["rooms"])):
@@ -1583,6 +1648,8 @@ def _divided(plan: InsidePlan, h: House, e: dict[str, Any], spec: InsideSpec, ro
     for f in [f for f in plan.failed[start:] if f["house"] == h.id and f["what"] in CHAMBER_MOBS]:
         if any(room.wall_mob(f["what"]) for room in furnished):
             plan.failed.remove(f)
+    for room in furnished:  # the beds placed late
+        room.seat_waypoints()
     return f"WP_{base}_{stairs_in}", stair_way
 
 
