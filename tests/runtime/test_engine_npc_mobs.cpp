@@ -1,7 +1,8 @@
 // NPCs using mobs (plan approved 2026-10-08, Gothic's AI_UseMob; label "headless"): NPCs sit at the camp's
 // table on different slots, the hero sits down beside them where one is free (owner) and finds no room at a
 // full table; walking away they stand up and free their seat; sleepers take their own bed first (owner), then
-// a free one nearby, then the ground.
+// a free one nearby, then the ground. Out of the AI LOD a routine change frees the seat: coming near, the NPC
+// is at its new place (not back at the table).
 
 #include <g7/runtime/Engine.hpp>
 
@@ -276,4 +277,46 @@ TEST_CASE(
     runSeconds(engine, 3.0f);
     CHECK(mobOf(engine, "npc_leo_musician").empty());
     CHECK(run(engine, "npc_state('npc_leo_musician').hand").asString().empty());
+}
+
+TEST_CASE(
+    "Engine NPC mobs: out of the AI LOD the routine moves a seated NPC on; coming near it is at the new "
+    "place, not back at the table")
+{
+    Engine engine(mobConfig());
+    REQUIRE(engine.init().ok());
+    run(engine, "Story.met_gate_guard = true teleport(30, 0, 30)"); // the hero aside
+    // Sits down at the table from where he stands (zs_sit_table first walks to its way point).
+    run(engine, "State 'zs_test_table' { begin = function(npc, at) npc_use_mob(npc, 'table', 15) end }");
+    run(engine, "Routine 'rtn_test_table' { { from = '12:00', to = '13:00', state = 'zs_test_table', "
+                "at = 'wp_camp_center' }, { from = '13:00', to = '12:00', state = 'zs_stand', "
+                "at = 'wp_camp_south' } }");
+    place(engine, "npc_old_man", 11.0f, 11.0f);
+    run(engine, "set_routine('npc_old_man', 'rtn_test_table')");
+    waitSeated(engine, {"npc_old_man"}, "table", 20.0f);
+    REQUIRE(mobOf(engine, "npc_old_man") == "table");
+    const Vec3 seat = positionOf(engine, "npc_old_man");
+
+    // The hero goes away, the next entry begins far from him: the old man is put at its place at once.
+    run(engine, "teleport(400, 0, 400)"); // beyond [ai] simulation_distance
+    runSeconds(engine, 0.5f);
+    REQUIRE_FALSE(run(engine, "npc_state('npc_old_man').simulated").asBool());
+    run(engine, "time(13, 30)");
+    runSeconds(engine, 1.5f);
+    const Vec3 there = positionOf(engine, "npc_old_man");
+    CHECK(glm::length(Vec2(there.x, there.z) - Vec2(seat.x, seat.z)) > 3.0f);
+    CHECK(mobOf(engine, "npc_old_man").empty());
+
+    // Back near him: he stays at the new place (he did not stand up from the table there and walk over).
+    run(engine, std::format("teleport({}, 0, {})", there.x + 3.0f, there.z));
+    for (int i = 0; i < 6; ++i)
+    {
+        runSeconds(engine, 0.5f);
+        CHECK(run(engine, "npc_state('npc_old_man').simulated").asBool());
+        const Vec3 now = positionOf(engine, "npc_old_man");
+        CAPTURE(i);
+        CHECK(glm::length(Vec2(now.x, now.z) - Vec2(there.x, there.z)) < 1.0f);
+        CHECK(glm::length(Vec2(now.x, now.z) - Vec2(seat.x, seat.z)) > 3.0f);
+    }
+    CHECK(run(engine, "npc_state('npc_old_man').animation").asString() != "table_leave");
 }

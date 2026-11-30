@@ -64,8 +64,8 @@ Routine "rtn_farmer_woman" {
   Umkreis, reserviert ihn bis zum Ende des Zustands und dreht den NPC in seine Richtung; ist keiner frei, bleibt
   er stehen.
 - **KI-LOD**: NPCs weiter als `[ai] simulation_distance` (80 m) vom Spieler (zurück 5 m näher) werden weder bewegt noch animiert und
-  beginnen keinen Zustand; wechselt ihr Zeitfenster, stehen sie sofort am neuen Ort. Kommt der Spieler näher,
-  beginnt der aktuelle Zustand.
+  beginnen keinen Zustand; wechselt ihr Zeitfenster, stehen sie sofort am neuen Ort (ein besetzter Mob – Bank, Tisch,
+  Bett – wird dabei ohne Aufstehen frei). Kommt der Spieler näher, beginnt der aktuelle Zustand dort.
   **Obergrenze nach Anzahl** (M17 Perf Teil D): höchstens `[ai] max_simulated` (32; 0 = ohne) NPCs werden voll
   simuliert, die nächsten zum Spieler (ohne Spieler: zur Kamera); bereits simulierte zählen 5 m näher (kein
   Flackern an der Grenze). NPCs im Dialog, beim Zaubern oder in einem Kampfzustand (`zs_attack`, `zs_mm_attack`,

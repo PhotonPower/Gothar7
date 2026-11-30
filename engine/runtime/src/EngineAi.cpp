@@ -260,6 +260,13 @@ void Engine::updateRoutine(Creature& c)
             c.ambient.clear(); // nobody sees the standing up
             c.ambientPhase = Creature::AmbientPhase::None;
             c.handItem = nullptr;
+            c.handItemWanted.clear();
+            // Off the mob it sat or lay on, without standing up: its seat is free, and coming near again it
+            // does not stand up from it first - which put it back at the old slot (variant A) and on its way
+            // from there (W9 castle: Konrad at the hall's table, Hiltrud in the kitchen).
+            releaseNpcMob(c);
+            c.mobExit.clear();
+            c.walkOn.reset();
             if (c.figure && c.figure->animator.hasState("move"))
             {
                 c.figure->animator.enter("move", 0.0f);
