@@ -269,8 +269,8 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 - **Verlies**: die Tür ist die Mob-Instanz `mob_burg_door_verlies` der Skripte (Schloss und Schlüssel, engine #545;
   `keep.inside.verliesDoor`).
 - **Wegnetz**: Wachstube `WP_BURG_WACHSTUBE_2/_3` westlich der Tafel zu den drei Betten; Gesindestube
-  `WP_BURG_GESINDESTUBE_2/_3` beiderseits des Tischs (die Plätze am Tisch waren vom Raumpunkt aus nicht frei zu
-  erreichen). Ein Autopilot erreicht alle Bett- und Tischplätze.
+  `WP_BURG_GESINDESTUBE_2/_3` (seit dem Nachtrag Gesindestube `_2` bis `_5`, siehe unten). Ein Autopilot erreicht
+  alle Bett- und Tischplätze.
 - **Winde des Fallgatters**: Haspel mit Trommel, zwei Kurbeln und Kette hinauf ins Torhaus an der Hofseite des
   Torhauses südlich der Durchfahrt (`winde.glb`); Mob `lever` `LEVER_BURG_TOR_WINDE` mit `targets`
   [`GATE_LEO_BURG_TOR`], `toggle` (`inside.winch`).
@@ -278,6 +278,29 @@ Kollision. Möbel, Lichter, Türen und Hebel stehen im Index (`vobs`), `assemble
 - **Nachtrag Wandbehänge** (Review W9-4): Wandteppiche, Waffen- und Werkzeugbretter und Kleiderhaken stehen wie in den
   Häusern 0,1 m vor der Wand (ihr Tuch bzw. Brett liegt hinter dem Ursprung des Modells; an der Wand sah man nur die
   Stange), Würste und Kräuter hängen 0,45 m vor der Wand; an den Waffenbrettern hängen zwei Schwerter und eine Axt.
+
+- **Nachtrag Gesindestube**: Der Tisch stand längs (Nord–Süd) in der 3,4 m schmalen Stube; zu den Plätzen an der
+  Südseite blieben zwischen Bank und Wand nur 0,02 m mehr als der Radius der Figur (0,3 m) – zu knapp für eine freie
+  Linie. Jetzt steht er quer (Ost–West) in der Südhälfte (Mitte 715,9/−104,6), die Bänke nördlich und südlich;
+  `WP_BURG_GESINDESTUBE_2/_3` westlich bzw. östlich vor der Nordbank, `_4/_5` in der Südwest- bzw. Südostecke (der
+  Weg zu den Südplätzen führt an den Tischenden vorbei). Alle vier Plätze liegen mit mindestens 0,15 m Spiel frei
+  vor einem Wegpunkt der Stube.
+  Dieselbe Prüfung fand weitere eingeschlossene Plätze, jetzt frei:
+  - **Küche**: die Plätze an der Westseite des Tischs lagen hinter der Bank, vom Raumpunkt aus nicht frei; der Tisch
+    rückt 0,6 m nach Osten (727,6/−106,0), `WP_BURG_KUECHE_2` (728,9/−107,6) und `_3` (726,2/−107,5) führen um sein
+    Nordende auf die Westseite.
+  - **Stube** (Palas oben): die Plätze an der Nordseite des Tischs lagen hinter der Bank; `WP_BURG_STUBE_2`
+    (718,1/−133,4) und `_3` (718,5/−135,4) führen um das Westende.
+  - **Bergfried Wache**: zwischen der Ostbank und dem Geländer am Treppenloch blieb kein Platz für die Figur; der Tisch
+    rückt nach Westen (742,3/−119,0), `WP_BURG_BERGFRIED_WACHE_2` (743,6/−120,15) liegt an seiner Ostseite (die
+    Geschosse nehmen dafür wie die Räume der Hallen eine Liste von Punkten unter `wp`).
+  - **Wachstube**: das Bett an der Westwand rückt 0,6 m nach Norden (`along` −105,6); es stand vor dem Platz des
+    Betts 1 an der Südwand.
+
+  pytest `test_table_and_bed_slots_are_free_from_the_room_points` prüft alle Tisch- und Bettplätze von Gesindestube,
+  beiden Kammern, Rittersaal, Kemenate, Stube, Küche, Wachstube und Bergfried Wache: der Punkt 0,3 m außerhalb des
+  Platzes (dorthin geht ein NPC, `EngineNpcMobs`) liegt auf einer Linie von einem Wegpunkt des Raums, die eine Kugel
+  mit dem Radius der Figur (0,3 m) mit mindestens 0,1 m Spiel frei überstreicht.
 
 ## 7. Offene Punkte
 - Weinberg-Staffeln (Zugänge zwischen den Terrassen).

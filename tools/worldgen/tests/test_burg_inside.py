@@ -249,3 +249,104 @@ def test_wall_boards_and_hanging_things_stand_off_the_wall(built):
         assert min(abs(x - x0), abs(x - x1), abs(z - z0), abs(z - z1)) == pytest.approx(0.1)
     sausages = by["PROP_BURG_KUECHE_SAUSAGES_1"]  # on the south wall (z -102.5)
     assert sausages["pos"][2] == pytest.approx(-102.95)
+
+
+# The slots of tables and beds (assets/source/data/mobs.toml, local X/Z of the mob); an NPC walks to
+# a point 0.3 m outside a slot (EngineNpcMobs: kApproachMargin) on a line a sphere of the capsule's
+# radius sweeps freely (EngineNpcs: walkableLine, kWalkableRadius 0.3).
+SLOTS = {"table": [(-0.4, 1.1), (0.4, 1.1), (-0.4, -1.1), (0.4, -1.1)], "bed": [(0.0, 0.75)]}
+CAPSULE_M = 0.3
+LOW = {"rug", "fur", "door", "lever"}  # flat, or no obstacle on the way
+
+
+def _front(rot: list[float]) -> tuple[float, float]:
+    yaw = 2.0 * math.atan2(rot[1], rot[3])
+    return math.sin(yaw), math.cos(yaw)
+
+
+def _clearance(a, b, box) -> float:
+    """Least distance of the segment a-b to a footprint (middle, front, half along, half deep)."""
+    (cx, cz), (fx, fz), ha, hd = box
+    best = math.inf
+    for i in range(41):
+        t = i / 40
+        dx, dz = a[0] + (b[0] - a[0]) * t - cx, a[1] + (b[1] - a[1]) * t - cz
+        lx, lz = dx * fz - dz * fx, dx * fx + dz * fz
+        best = min(best, math.hypot(max(abs(lx) - ha, 0.0), max(abs(lz) - hd, 0.0)))
+    return best
+
+
+def _keep_bands(spec) -> list:
+    """A keep storey's stairwell: the bands along the north, east and south walls (railed off);
+    the west band is the landing."""
+    lay = keep_layout(spec.data["keep"], LEVEL)
+    x0, z0, x1, z1 = lay.inner
+    w = lay.band
+    rects = [(x0 + w, z0, x1, z0 + w), (x1 - w, z0, x1, z1), (x0 + w, z1 - w, x1, z1)]
+    return [
+        (((a + c) / 2, (b + d) / 2), (0.0, 1.0), (c - a) / 2, (d - b) / 2) for a, b, c, d in rects
+    ]
+
+
+def _slot_clearances(castle, room: str, more: list | None = None) -> dict[str, float]:
+    """Per table or bed slot of a room: the best clearance (beyond the capsule) of a line from one
+    of the room's waypoints to the point the NPC walks to (``more``: further obstacles)."""
+    from gothar_worldgen.burg_inside import SIZE
+
+    box = next(z["box"] for z in castle.zones if z["value"] == f"LEO_BURG_{room}_INNEN")
+    (cx, cy, cz), (hx, hy, hz) = box["center"], box["halfExtents"]
+    if abs(abs(box.get("yaw", 0.0)) - 90.0) < 1e-3:
+        hx, hz = hz, hx
+    x0, z0, x1, z1, floor = cx - hx, cz - hz, cx + hx, cz + hz, cy - hy
+
+    def inside(p) -> bool:
+        return x0 <= p[0] <= x1 and z0 <= p[2] <= z1 and abs(p[1] - floor) < 0.3
+
+    boxes, goals = list(more or []), {}
+    for v in castle.vobs:
+        model = Path(v.get("mesh", "")).stem
+        if not inside(v["pos"]) or model in LOW or model not in SIZE:
+            continue
+        c, f = (v["pos"][0], v["pos"][2]), _front(v["rot"])
+        boxes.append((c, f, SIZE[model][0] / 2, SIZE[model][1] / 2))
+        for k, (lx, lz) in enumerate(SLOTS.get(model, [])):
+            s = (c[0] + f[1] * lx + f[0] * lz, c[1] - f[0] * lx + f[1] * lz)
+            d = math.hypot(s[0] - c[0], s[1] - c[1])
+            out = CAPSULE_M / d
+            goals[f"{v['name']}#{k}"] = (s[0] + (s[0] - c[0]) * out, s[1] + (s[1] - c[1]) * out)
+    wps = [(p["pos"][0], p["pos"][2]) for p in castle.waypoints["points"] if inside(p["pos"])]
+    assert wps and goals, room
+
+    def wall(p) -> float:
+        return min(p[0] - x0, x1 - p[0], p[1] - z0, z1 - p[1])
+
+    return {
+        name: max(min([_clearance(w, g, b) for b in boxes] + [wall(w), wall(g)]) for w in wps)
+        - CAPSULE_M
+        for name, g in goals.items()
+    }
+
+
+@pytest.mark.parametrize(
+    "room",
+    [
+        "GESINDESTUBE",
+        "GESINDE_KAMMER_1",
+        "GESINDE_KAMMER_2",
+        "RITTERSAAL",
+        "KEMENATE",
+        "STUBE",
+        "KUECHE",
+        "WACHSTUBE",
+        "BERGFRIED_WACHE",
+    ],
+)
+def test_table_and_bed_slots_are_free_from_the_room_points(built, room):
+    """Every place at a table and beside a bed lies on a free line from one of the room's points,
+    with room to spare (the Gesindestube's south seats were 0.02 m off the wall and the bench;
+    the kitchen's and the Stube's far seats, the keep's east seats and a guard bed were shut in)."""
+    spec, castle, _, _ = built
+    clear = _slot_clearances(castle, room, _keep_bands(spec) if room == "BERGFRIED_WACHE" else None)
+    assert len(clear) >= 2
+    tight = {n: round(c, 3) for n, c in clear.items() if c < 0.1}
+    assert not tight, tight
