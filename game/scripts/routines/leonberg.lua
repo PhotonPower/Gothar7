@@ -30,9 +30,9 @@ Routine "rtn_leo_market" { -- Phase 1: sie steht im Laden
 }
 
 Routine "rtn_leo_guard_lower" { -- Tagschicht in der Wachstube am Unteren Tor (Phase 1: drinnen)
-    { from = "06:00", to = "12:00", state = "zs_stand_guarding", at = "fp_stand_leo_wache_zh5_kammer_01" },
+    { from = "06:00", to = "12:00", state = "zs_stand_guarding", at = "fp_stand_leo_wache_zh5_innen_01" },
     { from = "12:00", to = "13:00", state = "zs_sit", at = "wp_leo_wache_zh5_kammer" },
-    { from = "13:00", to = "19:00", state = "zs_stand_guarding", at = "fp_stand_leo_wache_zh5_kammer_01" },
+    { from = "13:00", to = "19:00", state = "zs_stand_guarding", at = "fp_stand_leo_wache_zh5_innen_01" },
     { from = "19:00", to = "22:00", state = "zs_campfire", at = "wp_leo_wache_zh5_innen" },
     { from = "22:00", to = "06:00", state = "zs_sleep", at = "wp_leo_wache_zh5_kammer" },
 }

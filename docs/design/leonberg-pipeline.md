@@ -1302,7 +1302,12 @@ Eiche, Obstbaum, Hasel, Buchs, Gras, Unkraut; `vegetation.py`) und die Props `ca
   Bett (der Punkt 0,3 m vor dem Slot, zu dem ein NPC geht): Sieht ihn kein Wegpunkt des Raums auf einer Linie, die eine
   Kugel von 0,3 m Radius mit 0,1 m Spiel an den Möbeln vorbei überstreicht (Felle zählen nicht, am Geländer des
   Treppenlochs ab 0,55 m vom Wegpunkt), kommt ein Wegpunkt `WP_…_VOR_BED_<n>` (Nummer wie das Bett) dazu, den der Wegpunkt
-  des Raums sieht (ZL2 oben: die Betten standen zwischen dem Wegpunkt an der Treppe und ihren Plätzen). Je Kammer ein Licht, ein
+  des Raums sieht (ZL2 oben: die Betten standen zwischen dem Wegpunkt an der Treppe und ihren Plätzen). Ebenso die vier
+  Plätze an jedem Tisch (Slots aus `mobs.toml`, 0,3 m nach außen): `WP_…_VOR_TISCH_<t>_<k>`; reicht ein Wegpunkt nicht, geht
+  der Weg über ein 0,1-m-Gitter um die Möbel (`…_UM`, `…_UM_2`, höchstens sechs Punkte). Der Tisch steht dort, wo an allen
+  vier Plätzen eine Figur Platz hat (0,4 m frei von Wand, Treppe und Möbeln, Wandbretter zählen nicht), wenn nötig quer
+  zur langen Wand; findet er im Raum mit der Haustür keinen solchen Platz, aber eine (leere) Kammer, kommt er dorthin
+  (Schmiede ZnP, Wache Zh5). Die Plätze und die Gänge an den Tischseiten bleiben frei von dem, was danach kommt. Je Kammer ein Licht, ein
   Wegpunkt im Durchgang `WP_…_KAMMER_DURCHGANG` (verbunden mit dem Wegpunkt des Raums davor) und `WP_…_KAMMER` 1,2 m
   dahinter; der Durchgang und der gerade Weg dorthin bleiben in beiden Räumen frei. Je Raum eine indoor-Zone
   (`LEO_…_INNEN`, `LEO_…_KAMMER` …). Mob- und Prop-Namen tragen den Raum (`MOB_LEO_…_KAMMER_BED_1`). Beim Herd einer
