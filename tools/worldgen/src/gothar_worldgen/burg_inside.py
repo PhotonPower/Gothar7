@@ -1135,7 +1135,10 @@ def build_keep_inside(
         # waypoints: the room's point, the landing's middle, the stair's corners
         rm = room.name
         wp_room = st.get("wp", [(x0 + x1) / 2, (z0 + z1) / 2])
-        main = plan.point(f"WP_BURG_{rm}", float(wp_room[0]), y, float(wp_room[1]))
+        if isinstance(wp_room[0], list):  # more points, chained as in the halls' rooms
+            main = room_points(plan, rm, wp_room, y)[0]
+        else:
+            main = plan.point(f"WP_BURG_{rm}", float(wp_room[0]), y, float(wp_room[1]))
         west = plan.point(f"WP_BURG_{rm}_WEST", wpx, y, (z0 + z1) / 2)
         plan.edge(main, west)
         if has_stair:
