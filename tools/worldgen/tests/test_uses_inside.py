@@ -914,15 +914,23 @@ def test_a_window_light_outside_the_rooms_boxes_moves_into_them():
         assert math.dist(p, q) < 0.6
 
 
-def test_in_leonberg_every_bed_is_reached_from_a_waypoint_of_its_room():
-    """The place beside every bed in the houses (the point 0.3 m outside its slot, where an NPC
-    walks to: EngineNpcMobs) lies on a line from one of its room's waypoints that a sphere of the
-    figure's radius (0.3 m) sweeps past the furniture with 0.1 m to spare (ZL2 upstairs: its beds
-    stood between the room's waypoint and their places)."""
+def _leonberg_seat_spares(of: str) -> list[tuple[str, float]]:
+    """(name, spare) of the places an NPC walks to at every ``of`` mob (bed, table) in the houses
+    of the generated Leonberg: how much room a sphere of the figure's radius (0.3 m) has to spare
+    past the furniture on the best line from one of its room's waypoints."""
     import json
     import re
 
-    from gothar_worldgen.uses.inside import BED_SLOT_M, FLAT, HANGING, PROP_SIZE, SIZE, WALL_BOARDS
+    from gothar_worldgen.uses.inside import (
+        BED_SLOT_M,
+        FLAT,
+        HANGING,
+        PROP_SIZE,
+        SIZE,
+        SLOT_OUT_M,
+        WALL_BOARDS,
+        table_seats,
+    )
 
     world_path = Path(__file__).resolve().parents[3] / "assets/source/worlds/leonberg"
     world = json.loads((world_path / "leonberg.g7world").read_text(encoding="utf-8"))
@@ -942,6 +950,13 @@ def test_in_leonberg_every_bed_is_reached_from_a_waypoint_of_its_room():
         return Polygon([(x - ax - dx, z - az - dz), (x + ax - dx, z + az - dz),
                         (x + ax + dx, z + az + dz), (x - ax + dx, z - az + dz)])  # fmt: skip
 
+    def in_box(p: list[float], b: dict) -> bool:  # a figure's middle at ``p`` (feet)
+        c, h, yaw = b["center"], b["halfExtents"], math.radians(b.get("yaw", 0.0))
+        dx, dy, dz = p[0] - c[0], p[1] + 1.0 - c[1], p[2] - c[2]
+        local = (dx * math.cos(yaw) - dz * math.sin(yaw), dy,
+                 dx * math.sin(yaw) + dz * math.cos(yaw))  # fmt: skip
+        return all(abs(local[i]) <= h[i] + 1e-3 for i in range(3))
+
     houses: dict[str, list[tuple[str, str, dict]]] = {}
     for v in world["vobs"]:
         m = name.match(v["name"])
@@ -949,23 +964,48 @@ def test_in_leonberg_every_bed_is_reached_from_a_waypoint_of_its_room():
             kind = Path(v["mesh"]).stem
             room = m.group(2).removesuffix("_" + kind.upper())
             houses.setdefault(m.group(1), []).append((room, kind, v))
-    checked, tight = 0, []
+    spares = []
     for house, things in houses.items():
         for room, kind, v in things:
-            if kind != "bed":
+            if kind != of:
                 continue
-            y = v["pos"][1]
-            (fx, fz), out = front(v["rot"]), BED_SLOT_M + 0.3
-            at = (v["pos"][0] + fx * out, v["pos"][2] + fz * out)
+            y, (fx, fz) = v["pos"][1], front(v["rot"])
+            if kind == "bed":
+                out = BED_SLOT_M + SLOT_OUT_M
+                seats = [(v["pos"][0] + fx * out, v["pos"][2] + fz * out)]
+            else:  # the table's front is across it
+                seats = table_seats((v["pos"][0], v["pos"][2]), (fz, -fx))
             solid = [foot(o, k) for _, k, o in things
                      if k in sizes and k not in skip and abs(o["pos"][1] - y) < 0.5]  # fmt: skip
-            tag = f"WP_{house}_{room}"
+            # the waypoints in the room's indoor zones (by the door, before a passage too)
+            boxes = [z["box"] for z in world.get("zones", [])
+                     if z.get("type") == "indoor" and z["value"] == f"{house}_{room}"]  # fmt: skip
             wps = [(p["pos"][0], p["pos"][2]) for p in world["waynet"]["points"]
-                   if p["name"].startswith(tag) and abs(p["pos"][1] - y) < 0.5]  # fmt: skip
-            spare = max((min(LineString([w, at]).distance(s) for s in solid) - 0.3 for w in wps),
-                        default=-1.0)  # fmt: skip
-            checked += 1
-            if spare < 0.1:
-                tight.append((v["name"], round(spare, 3)))
-    assert checked >= 20
+                   if p["name"].startswith(f"WP_{house}_") and abs(p["pos"][1] - y) < 0.5
+                   and any(in_box(p["pos"], b) for b in boxes)]  # fmt: skip
+            for k, at in enumerate(seats, start=1):
+                spare = max((min(LineString([w, at]).distance(s) for s in solid) - 0.3
+                             for w in wps), default=-1.0)  # fmt: skip
+                spares.append((f"{v['name']}" + (f"_{k}" if kind == "table" else ""), spare))
+    return spares
+
+
+def test_in_leonberg_every_bed_is_reached_from_a_waypoint_of_its_room():
+    """The place beside every bed in the houses (the point 0.3 m outside its slot, where an NPC
+    walks to: EngineNpcMobs) lies on a line from one of its room's waypoints that a sphere of the
+    figure's radius (0.3 m) sweeps past the furniture with 0.1 m to spare (ZL2 upstairs: its beds
+    stood between the room's waypoint and their places)."""
+    spares = _leonberg_seat_spares("bed")
+    assert len(spares) >= 20
+    tight = [(n, round(s, 3)) for n, s in spares if s < 0.1]
+    assert not tight, tight
+
+
+def test_in_leonberg_every_table_seat_is_reached_from_a_waypoint_of_its_room():
+    """As the beds: the places at all four seats of every table in the houses (ZL2, the smithy,
+    the butcher and eight more: their seats lay against a wall, behind furniture or out of every
+    waypoint's line)."""
+    spares = _leonberg_seat_spares("table")
+    assert len(spares) >= 4 * 12
+    tight = [(n, round(s, 3)) for n, s in spares if s < 0.1]
     assert not tight, tight
