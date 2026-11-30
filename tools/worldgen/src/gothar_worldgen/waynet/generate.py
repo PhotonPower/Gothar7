@@ -467,7 +467,7 @@ def build_waynet(
             return False
         xy = np.array([points[n].pos[::2] for n in names])
         dist = np.hypot(xy[:, 0] - spot[0], xy[:, 1] - spot[1])
-        for k in np.argsort(dist)[:DOOR_CANDIDATES]:
+        for k in np.argsort(dist, kind="stable")[:DOOR_CANDIDATES]:  # ties: in order
             if dist[k] > DOOR_REACH_M:
                 break
             t = (float(xy[k, 0]), float(xy[k, 1]))
@@ -621,7 +621,7 @@ def build_waynet(
                 q = points[n].pos[::2]
                 dist = np.hypot(xy_all[:, 0] - q[0], xy_all[:, 1] - q[1])
                 tried: dict[int, int] = defaultdict(int)  # attempts per other part
-                for k in np.argsort(dist):
+                for k in np.argsort(dist, kind="stable"):
                     if dist[k] > DOOR_REACH_M or (best is not None and dist[k] >= best[0]):
                         break
                     other = names_all[int(k)]
@@ -683,7 +683,7 @@ def build_waynet(
     def reachable(at: tuple[float, float]) -> bool:
         """A waypoint within reach that a free, walkable line leads to (the way onto the place)."""
         dist = np.hypot(wp_xy[:, 0] - at[0], wp_xy[:, 1] - at[1])
-        for k in np.argsort(dist)[:DOOR_CANDIDATES]:
+        for k in np.argsort(dist, kind="stable")[:DOOR_CANDIDATES]:  # ties: in order
             t = (float(wp_xy[k, 0]), float(wp_xy[k, 1]))
             if (
                 dist[k] <= DOOR_REACH_M
