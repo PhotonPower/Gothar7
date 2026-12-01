@@ -1,6 +1,6 @@
 # perf – Plan M17 (Profiling, Budgets, Job-System)
 
-Stand: **Plan freigegeben** (Projektinhaber, 2026-11-07; alle Vorschläge übernommen). **Teil A umgesetzt:** Tracy 0.14 im Preset `profile` (ADR 0024 angenommen), Zonen je System (Spieler, Kreaturen, KI, Wahrnehmung, Wege, Animation, Kampf, Mobs, Skripte, Physik, Audio, UI, Culling, Schatten je Kaskade, Gelände, Figuren, Post, Welt laden), GPU-Zonen je Durchgang über `PassTimes`, Thread-Name der Asset-Arbeiter. Benutzen: `cmake --preset profile && cmake --build --preset profile`, `build/profile/game/gothar`, dann den Tracy-Viewer 0.14 (separat, nicht im Repo) verbinden; ohne Viewer misst Tracy nicht (on-demand). **Teil B umgesetzt:** `gothar --perf=<namen>|all` mit `assets/source/data/perf.toml` (markt, gasse, stube um 10:00 und 21:00; Stress `markt_voll` mit 60 NPCs mehr), Bericht `perf_<name>.json`, Ladephasen; erste Werte in `docs/perf/2026-11-07-erste-messung.md`. **Teil C umgesetzt: C1 Job-System (`core/Jobs.hpp`), C2 Animation parallel (C3/C4 entfallen); Teil D: KI-LOD-Obergrenze nach Anzahl umgesetzt.** **Meilenstein D:** Basis-Messung `docs/perf/2026-12-01-meilenstein-d-basis.md`, Plan (Teile MD0–MD6) im Abschnitt „Plan Meilenstein D“, freigegeben 2026-12-01 (Abnahme = MD0 + MD1 + MD6, Streaming danach).
+Stand: **Plan freigegeben** (Projektinhaber, 2026-11-07; alle Vorschläge übernommen). **Teil A umgesetzt:** Tracy 0.14 im Preset `profile` (ADR 0024 angenommen), Zonen je System (Spieler, Kreaturen, KI, Wahrnehmung, Wege, Animation, Kampf, Mobs, Skripte, Physik, Audio, UI, Culling, Schatten je Kaskade, Gelände, Figuren, Post, Welt laden), GPU-Zonen je Durchgang über `PassTimes`, Thread-Name der Asset-Arbeiter. Benutzen: `cmake --preset profile && cmake --build --preset profile`, `build/profile/game/gothar`, dann den Tracy-Viewer 0.14 (separat, nicht im Repo) verbinden; ohne Viewer misst Tracy nicht (on-demand). **Teil B umgesetzt:** `gothar --perf=<namen>|all` mit `assets/source/data/perf.toml` (markt, gasse, stube um 10:00 und 21:00; Stress `markt_voll` mit 60 NPCs mehr), Bericht `perf_<name>.json`, Ladephasen; erste Werte in `docs/perf/2026-11-07-erste-messung.md`. **Teil C umgesetzt: C1 Job-System (`core/Jobs.hpp`), C2 Animation parallel (C3/C4 entfallen); Teil D: KI-LOD-Obergrenze nach Anzahl umgesetzt.** **Meilenstein D:** Basis-Messung `docs/perf/2026-12-01-meilenstein-d-basis.md`, Plan (Teile MD0–MD6) im Abschnitt „Plan Meilenstein D“, freigegeben 2026-12-01 (Abnahme = MD0 + MD1 + MD6, Streaming danach); **MD0 umgesetzt** (`docs/perf/2026-12-01-md0-messung.md`).
 Ziel (Meilenstein D): Release-Build stabil ≥ 60 FPS in der größten Welt (Leonberg) auf Zielhardware. Erst messen, dann
 parallelisieren. Die Entscheidungen des Projektinhabers stehen am Ende, nummeriert.
 
@@ -63,6 +63,25 @@ parallelisieren. Die Entscheidungen des Projektinhabers stehen am Ende, nummerie
   scene rendering, world file, world, houses and models, figures and clips, first frame, models settled).
   Abweichung vom Plan: Die Uhrzeiten eines Szenarios laufen im selben Prozess nacheinander (Zeitsprung, dann erneut
   Anlauf). Die Welt kommt aus `--world` (Standard Leonberg), nicht aus perf.toml.
+- **Erweiterung MD0 (Meilenstein D, 2026-12-01):**
+  - `weather` je Szenario: Wetterlage aus `data/weather.toml`, sofort gesetzt wie `--weather` (nasse Flächen) und
+    gesperrt (`Engine::setWeatherSettled`); Vorgabe `"klar"`, `""` lässt das Wetter, wie es ist. Vorher lief der
+    Wetterablauf mit festem Zufall – die Werte bis 2026-12-01 sind damit vergleichbar, aber nicht byte-gleich.
+  - `world` je Szenario (VFS-Pfad): eine andere Welt als die gestartete ist ein **Weltwechsel** vor dem Szenario
+    (`Engine::requestWorldChange`, erster Startpunkt), dessen Dauer im Bericht steht (`world_change_ms`, vom Auftrag
+    bis zum fertigen Wechsel); Szenarien ohne `world` wechseln in die gestartete Welt zurück (ebenfalls gemessen).
+    Perf-Läufe speichern dabei nicht automatisch (`game.autosave` aus).
+  - **Pfad-Szenarien:** `path = [[x, y, z], …]` (mindestens zwei Punkte) und `speed` (m/s, Vorgabe 10): die freie
+    Kamera fliegt die Punkte in Echtzeit ab und schaut entlang des Weges (`pitch` wie sonst, `yaw` und `cam` aus dem
+    ersten Abschnitt bzw. Punkt; `Engine::placeFreeCamera`); ein Lauf je Uhrzeit vom ersten bis zum letzten Punkt,
+    `frames` gilt dort nicht. Der Held bleibt am Start (`player`).
+  - **Bericht:** `world`, `world_change_ms`, je Lauf `frames_over_budget` (Bilder über 16,7 ms), `path_m`, `memory`
+    (`ram_mb` Working Set, `ram_peak_mb`, `ram_private_mb` aus `platform::processMemory()`; `vram_used_mb`/
+    `vram_total_mb` der ganzen GPU aus `GL_NVX_gpu_memory_info`, `Device::memory()`, sonst `null`) und
+    `large_models_without_lod2` (Modelle großer Instanzen ab `far_view_radius` ohne Stufe 2, nach Anzahl).
+  - `--perf-size=WxH` (Vorgabe 1600x900) misst bei anderer Fenstergröße, z. B. 1920x1080 (Entscheidung D4).
+  - Neue Szenarien: `markt_regen` (21:00, Regen), `e7` (Dungeon-Ebene 7), `flug_stadt` (Flug mit 30 m/s vom Westen
+    über den Markt und den Burgweg zur Burg, ~1 km), `lauf_burgweg` (den Burgweg hinauf mit 7 m/s, ~830 m).
 
 ## Teil C – Job-System (Animation, KI, Culling)
 **Wieder aufgenommen** (Projektinhaber 2026-11-25). Basis-Messung C0: `docs/perf/2026-11-26-jobs-basis.md`. Danach
@@ -266,6 +285,13 @@ Fernsicht bis 1500 m, ~9800 Vobs). Phase 1 = messen und planen; Basis: `docs/per
 
 **Reihenfolge:** MD0 → MD1 → MD6 (= Abnahme von Meilenstein D). Danach, wenn die Welt wächst: MD2 → MD3 → (MD4 nur
 bei Bedarf), mit ADR 0026.
+
+**Stand MD0 (2026-12-01): umgesetzt.** Perf-Szenarien mit `weather`, `world` (Weltwechsel gemessen), Pfaden
+(`flug_stadt`, `lauf_burgweg`), Speicher im Bericht (`platform::processMemory`, `Device::memory`), Liste großer Modelle
+ohne LOD 2, `--perf-size`/`--fullscreen`, langsame Bilder im Log (Teil B, „Erweiterung MD0“). Messung
+`docs/perf/2026-12-01-md0-messung.md`: Bildrate bei 1600 × 900 und 1920 × 1080 überall im Budget (p99 ≤ 9 ms);
+offen für MD1: Ladezeit im Paket 3,6–4,2 s (Ziel 2 s; Figuren-Bilder 0,7 s, Fenster/OpenGL 0,6–1,2 s), Rückkehr
+E7 → Leonberg 2,3–2,5 s (Ziel 1,5 s), ein Ruckler von 36–54 ms etwa 30 s nach jedem Start (ortsunabhängig).
 
 ### Entscheidungen des Projektinhabers (2026-12-01, über den Koordinator)
 - **D1 – Umfang der Abnahme:** MD0 + MD1 + MD6. Streaming (MD2/MD3/MD4) kommt **nach** der Abnahme, wenn die Welt

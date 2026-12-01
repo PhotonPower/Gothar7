@@ -369,6 +369,10 @@ public:
     [[nodiscard]] const std::vector<LoadPhase>& loadPhases() const noexcept { return m_loadPhases; }
     /// Puts camera and player as the start options would (--cam/--yaw/--pitch/--player/--fly; perf runs).
     void applyView(const StartView& view);
+    /// The free camera at `position`, turned to yaw/pitch (degrees, as --yaw/--pitch), quietly (no log line);
+    /// with a player in fly mode so the player camera does not take over. For tools moving the view every
+    /// frame (perf paths, MD0).
+    void placeFreeCamera(const Vec3& position, f32 yawDegrees, f32 pitchDegrees);
     /// Spawns the script Npc instance `name` (like the scripts do; perf stress runs, tests). Returns its id.
     [[nodiscard]] Result<u32> spawnScriptNpc(std::string_view name, const Vec3& at, f32 yaw)
     {
@@ -868,6 +872,9 @@ public:
     [[nodiscard]] bool inDialog() const noexcept { return m_dialog.has_value(); }
     /// The weather (M17 E1): its state and course, and what it is at the current game time.
     [[nodiscard]] const world::Weather& weather() const noexcept { return m_weather; }
+    /// Sets the weather state at once, as if it had lasted a while (wet surfaces like --weather), and locks
+    /// or unlocks its course (perf scenarios, MD0). False for an unknown state (nothing changes).
+    [[nodiscard]] bool setWeatherSettled(std::string_view name, bool lock);
     /// In a world without sky (dungeon D7b: `environment`) calm: no rain, wind, lightning or wetness; the
     /// weather's state runs on and comes back outside.
     [[nodiscard]] world::WeatherSample weatherNow() const

@@ -66,6 +66,8 @@ constexpr const char* kUsage = R"(Usage: gothar [options]
                           times, zones, GPU passes and stats as perf_<name>.json, then exit (default
                           world Leonberg)
   --perf-out=<dir>        where --perf writes its reports (default: perf)
+  --perf-size=WxH         window size of --perf (default 1600x900); --fullscreen measures at the desktop
+                          resolution instead
   --screenshot=<file.png> save the last frame (with --frames or --benchmark)
   --ui-sample             draw the game UI's sample page (text roles, frames, bars) over the scene
   --no-menu               without --world: no main menu, an empty window (development)
@@ -108,6 +110,8 @@ struct CommandLine
     bool benchmark = false;
     std::string perf;
     std::string perfOut;
+    g7::u32 perfWidth = kPerfWidth; ///< --perf-size
+    g7::u32 perfHeight = kPerfHeight;
     bool uiSample = false;
     bool noMenu = false;
     int lod = -1; // --lod: -1 = auto
@@ -248,6 +252,26 @@ std::optional<CommandLine> parseCommandLine(int argc, char** argv)
         else if (arg.starts_with("--perf="))
         {
             cli.perf = std::string(arg.substr(7));
+        }
+        else if (arg.starts_with("--perf-size="))
+        {
+            const std::string_view value = arg.substr(12);
+            const g7::usize x = value.find('x');
+            g7::u32 width = 0;
+            g7::u32 height = 0;
+            const bool ok = x != std::string_view::npos &&
+                            std::from_chars(value.data(), value.data() + x, width).ptr == value.data() + x &&
+                            std::from_chars(value.data() + x + 1, value.data() + value.size(), height).ptr ==
+                                value.data() + value.size() &&
+                            width >= 320 && height >= 200;
+            if (!ok)
+            {
+                G7_LOG_FATAL("game", "invalid value for --perf-size: '{}' (WIDTHxHEIGHT, e.g. 1920x1080)",
+                             value);
+                return std::nullopt;
+            }
+            cli.perfWidth = width;
+            cli.perfHeight = height;
         }
         else if (arg.starts_with("--perf-out="))
         {
@@ -573,11 +597,14 @@ int main(int argc, char** argv)
         {
             config.world = g7::fs::fromUtf8(kPerfWorld);
         }
-        config.window.size = {kPerfWidth, kPerfHeight};
-        config.window.mode = g7::platform::WindowMode::Windowed;
+        config.window.size = {cli->perfWidth, cli->perfHeight};
+        // --fullscreen: borderless at desktop resolution (a 1920x1080 window does not fit a 1080p screen).
+        config.window.mode =
+            cli->fullscreen ? g7::platform::WindowMode::Fullscreen : g7::platform::WindowMode::Windowed;
         config.window.vsync = false;
         config.maxFps = 0.0;
         config.randomSeed = 1;
+        config.settings.set<bool>("game.autosave", false); // level changes of the run (MD0) save nothing
     }
 
     // Without a world, scene or model the game starts in the main menu (M14 part F, F8).
@@ -659,7 +686,7 @@ int main(int argc, char** argv)
     if (!cli->perf.empty())
     {
         perfRun.emplace(cli->perf, kPerfFile, g7::fs::fromUtf8(cli->perfOut.empty() ? "perf" : cli->perfOut),
-                        kPerfWidth, kPerfHeight);
+                        cli->perfWidth, cli->perfHeight);
         engine.addTool(*perfRun);
     }
     const int exitCode = engine.run();

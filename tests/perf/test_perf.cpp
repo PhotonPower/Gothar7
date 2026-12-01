@@ -95,6 +95,58 @@ TEST_CASE("Perf: perf.toml errors")
                               "t")); // twice
 }
 
+TEST_CASE("Perf: weather, world and path (MD0)")
+{
+    auto file = parsePerfFile(R"(
+[[scenario]]
+name = "flug"
+path = [[0.0, 10.0, 0.0], [0.0, 10.0, -30.0], [40.0, 10.0, -30.0]]
+speed = 20.0
+weather = "regen"
+world = "worlds/x.g7world"
+
+[[scenario]]
+name = "fest"
+cam = [1.0, 2.0, 3.0]
+weather = ""
+)",
+                              "t");
+    REQUIRE(file);
+    const Scenario& flight = file.value().scenarios[0];
+    CHECK(flight.isPath());
+    CHECK(flight.camera == Vec3(0.0f, 10.0f, 0.0f)); // no cam: the first point
+    CHECK(flight.player == Vec3(0.0f, 8.4f, 0.0f));
+    CHECK(flight.yawDegrees == doctest::Approx(0.0f)); // along -Z
+    CHECK(flight.speed == doctest::Approx(20.0f));
+    CHECK(flight.weather == "regen");
+    CHECK(flight.world == "worlds/x.g7world");
+    const Scenario& fixed = file.value().scenarios[1];
+    CHECK_FALSE(fixed.isPath());
+    CHECK(fixed.weather.empty());
+    CHECK(fixed.world.empty());
+
+    CHECK(pathLength(flight.path) == doctest::Approx(70.0f));
+    const PathPose start = pathPose(flight.path, 0.0f);
+    CHECK(start.position == Vec3(0.0f, 10.0f, 0.0f));
+    const PathPose middle = pathPose(flight.path, 15.0f);
+    CHECK(middle.position.z == doctest::Approx(-15.0f));
+    CHECK(middle.yawDegrees == doctest::Approx(0.0f));
+    const PathPose turn = pathPose(flight.path, 50.0f);
+    CHECK(turn.position.x == doctest::Approx(20.0f));
+    CHECK(turn.position.z == doctest::Approx(-30.0f));
+    CHECK(turn.yawDegrees == doctest::Approx(-90.0f));                           // along +X
+    CHECK(pathPose(flight.path, 500.0f).position == Vec3(40.0f, 10.0f, -30.0f)); // clamped
+    CHECK(pathPose(flight.path, -5.0f).position == Vec3(0.0f, 10.0f, 0.0f));
+    CHECK(yawAlong(Vec3(-1.0f, 0.0f, 0.0f)) == doctest::Approx(90.0f));
+    CHECK(yawAlong(Vec3(0.0f, 0.0f, 1.0f)) == doctest::Approx(180.0f));
+    CHECK(yawAlong(Vec3(0.0f, 1.0f, 0.0f)) == doctest::Approx(0.0f));
+
+    CHECK_FALSE(parsePerfFile("[[scenario]]\nname = \"a\"\npath = [[0.0, 0.0, 0.0]]", "t")); // one point
+    CHECK_FALSE(parsePerfFile(
+        "[[scenario]]\nname = \"a\"\npath = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]\nspeed = 0.0", "t"));
+    CHECK_FALSE(parsePerfFile("[[scenario]]\nname = \"a\"\npath = [[0.0, 0.0], [1.0, 0.0, 0.0]]", "t"));
+}
+
 TEST_CASE("Perf: the game's perf.toml")
 {
     auto text = fs::readFile(fs::fromUtf8(G7_ASSET_SOURCE_DIR "/data/perf.toml"));
@@ -122,6 +174,16 @@ TEST_CASE("Perf: the game's perf.toml")
     auto feld = selectScenarios(file.value(), "feld"); // M17 G1: grass at the town's edge
     REQUIRE(feld);
     CHECK(feld.value()[0].minutesOfDay == std::vector<u32>{600, 1170});
+    // Meilenstein D (MD0): weather, another world, paths.
+    auto md = selectScenarios(file.value(), "markt_regen,e7,flug_stadt,lauf_burgweg,burgweg");
+    REQUIRE(md);
+    CHECK(md.value()[0].weather == "regen");
+    CHECK(md.value()[1].world == "worlds/leonberg/dungeon/ebene_07.g7world");
+    CHECK(md.value()[1].weather == "klar");
+    CHECK(md.value()[2].isPath());
+    CHECK(md.value()[2].speed == doctest::Approx(30.0f));
+    CHECK(md.value()[3].path.size() == 11);
+    CHECK_FALSE(md.value()[4].isPath());
 }
 
 TEST_CASE("Perf: report")
@@ -148,6 +210,8 @@ TEST_CASE("Perf: report")
     run.simulatedMax = 20;
     report.runs.push_back(run);
     report.loadPhases.push_back({"world", 120.0, 300.0});
+    report.world = "worlds/leonberg/leonberg.g7world";
+    report.largeModelsWithoutLod2.push_back({"worlds/x/house.glb", 3, 2});
 
     const std::string json = toJson(report);
     CHECK(json.find("\"scenario\": \"markt\"") != std::string::npos);
@@ -157,6 +221,24 @@ TEST_CASE("Perf: report")
     CHECK(json.find("\"gpu_total_ms\": 5.5") != std::string::npos);
     CHECK(json.find("\"npcs_simulated_max\": 20") != std::string::npos);
     CHECK(json.find("\"end_ms\": 300.0") != std::string::npos);
+    CHECK(json.find("\"world_change_ms\": null") != std::string::npos);
+    CHECK(json.find("\"frames_over_budget\": 0") != std::string::npos);
+    CHECK(json.find("\"vram_used_mb\": null") != std::string::npos);
+    CHECK(json.find("\"model\": \"worlds/x/house.glb\"") != std::string::npos);
+    CHECK(json.find("path_m") == std::string::npos);
+
+    report.worldChangeMs = 812.5;
+    report.runs[0].overBudgetFrames = 2;
+    report.runs[0].pathMetres = 900.0;
+    report.runs[0].ramMb = 1800.0;
+    report.runs[0].vramUsedMb = 1024.0;
+    const std::string more = toJson(report);
+    CHECK(more.find("\"world_change_ms\": 812.5") != std::string::npos);
+    CHECK(more.find("\"frames_over_budget\": 2") != std::string::npos);
+    CHECK(more.find("\"path_m\": 900.0") != std::string::npos);
+    CHECK(more.find("\"ram_mb\": 1800.0") != std::string::npos);
+    CHECK(more.find("\"vram_used_mb\": 1024.0") != std::string::npos);
+    CHECK(summaryLine("markt", report.runs[0]).find("2 over 16.7 ms") != std::string::npos);
 
     const std::string line = summaryLine("markt", run);
     CHECK(line.starts_with("perf markt 10:00: 600 frames"));

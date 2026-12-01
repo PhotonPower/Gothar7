@@ -222,6 +222,17 @@ void Engine::applyView(const StartView& v)
     G7_LOG_INFO("engine", "start view: {}", viewLine());
 }
 
+void Engine::placeFreeCamera(const Vec3& position, f32 yawDegrees, f32 pitchDegrees)
+{
+    m_camera.transform.position = position;
+    m_flyCamera.attach(m_camera);
+    m_flyCamera.setOrientation(m_camera, glm::radians(yawDegrees), glm::radians(pitchDegrees));
+    if (m_player.valid() && !m_flyMode)
+    {
+        setFlyMode(true);
+    }
+}
+
 std::string Engine::viewLine() const
 {
     ViewLine line;

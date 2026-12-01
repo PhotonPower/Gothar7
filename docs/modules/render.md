@@ -14,6 +14,7 @@ class Device {
 public:
     static Result<std::unique_ptr<Device>> create(GlLoader, bool debugOutput);  // glad laden, >= 4.5 prüfen
     const DeviceInfo& info() const;
+    std::optional<GpuMemory> memory() const;  // {totalKb, availableKb} der ganzen GPU, nur mit GL_NVX_gpu_memory_info (MD0)
     void beginFrame(u32 width, u32 height, const Vec4& clearColor);  // Default-FB, Viewport, Clear
     std::vector<u8> readPixels(i32 x, i32 y, i32 w, i32 h) const;   // RGBA8, untere Zeile zuerst
     u32 debugMessageCount(DebugSeverity) const; u32 debugErrorCount() const;
