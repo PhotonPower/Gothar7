@@ -340,3 +340,35 @@ TEST_CASE("Skeletons of the human clip sets and figures equal the reference rig"
         MESSAGE("no assembled figures (build g7_figures): only the clip sets were checked");
     }
 }
+
+TEST_CASE("Bed clips: s_lie keeps the figure on the bed where t_lie_down ends (root drawn, mobs.toml bed)")
+{
+    // The bed's clips draw the root (no root motion: the NPC stays at the slot): t_lie_down carries it onto
+    // the lying surface (0.45 m up, the bed's centre 0.75 m ahead), t_stand_up back. The loop between them
+    // must hold it there - else the figure lies on the floor beside the bed.
+    const std::vector<u8> bytes = sourceFile("characters/anims/human/mob.glb");
+    auto loaded = loadAnimationGltf(bytes, {}, "mob.glb");
+    REQUIRE_MESSAGE(loaded.ok(), (loaded.ok() ? "" : loaded.error().message));
+    const auto root = [&](const char* name, bool last)
+    {
+        const ClipData* clip = loaded.value().find(name);
+        REQUIRE_MESSAGE(clip != nullptr, name);
+        for (const TrackData& track : clip->tracks)
+        {
+            if (track.bone == "root" && track.path == TrackData::Path::Translation && !track.values.empty())
+            {
+                return Vec3(last ? track.values.back() : track.values.front());
+            }
+        }
+        return Vec3(0.0f);
+    };
+    const Vec3 onBed = root("mob/bed/t_lie_down", true);
+    CHECK(onBed.y == doctest::Approx(0.45f).epsilon(0.05));
+    CHECK(onBed.z == doctest::Approx(0.75f).epsilon(0.05));
+    for (const bool last : {false, true})
+    {
+        CAPTURE(last);
+        CHECK(glm::length(root("mob/bed/s_lie", last) - onBed) < 0.02f);
+    }
+    CHECK(glm::length(root("mob/bed/t_stand_up", false) - onBed) < 0.02f);
+}
