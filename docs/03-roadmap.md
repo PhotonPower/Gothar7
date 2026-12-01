@@ -478,11 +478,11 @@ Rohdaten außerhalb des Repos (`DATA_ROOT`).
 - [x] W9-1 Gelände nach Osten bis x = +1500 (Grenzen je Seite in `config/leonberg.toml`, Höhenfeld 2500 × 2000 m), Burgplateau mit Stützmauern, Burgweg vom Oberen Tor mit Kehre am Nordhang und Wegnetz (`WP_LEO_BURGWEG_…`), Rodung im Gipfelwald, Weinbergterrassen mit Trockenmauern (`engelberg.json`, `engelberg.py`)
 - [x] W9-2 Burg außen: Ringmauer mit Wehrgang, Zwinger, Torhaus mit Fallgatter (ohne Zugbrücke), Bergfried an der Stelle des Engelbergturms (Buckelquader, Hocheingang), Palas-Hülle, Nebengebäude, Banner mit dem Wappen, Wegpunkte des Wachgangs `WP_BURG_PATROL_<ROUTE>_NN`; dazu Rebzeilen, Graben um das Plateau, Berme in der Kehre (`burg.py`, `engelberg.json` „castle“)
 - [x] W9-3 Burg innen: Palas (2 Geschosse: Rittersaal mit Tafel, Treppenhalle; Kemenate, Stube, Vorraum), Bergfried mit Verlies (Falltür, Hebel, Tür zum Hof), Geschossen und Wehrplatte, Steg vom Wehrgang zum Hocheingang, Wachstube, Küche, Kapelle, Gesindehaus mit Kammern, offene Schmiede; Türen, Fenster mit Glas, Licht, Innen- und Ambiente-Zonen, Wegnetz und Freepoints der Räume (`burg_inside.py`, `engelberg.json` „castle.inside“, „keep.inside“)
-- [ ] W9-4 Leben: Freepoints, Wachgänge, Zonen (NPC-Skripte engine, Figuren figuren)
+- [x] W9-4 Leben: Freepoints, Wachgänge, Zonen (NPC-Skripte engine, Figuren figuren) – Innen-Routinen (#545, #550), Ausstattung, Musik-Zone, Verliestür, Winde (#546, #547), erreichbare Plätze (#549), KI-LOD-Fix (#548), Liegen im Bett (#551, #554)
   - Stand (engine): Bewohner Teil 1 ohne Innenräume – Wachgänge `zs_patrol` mit Routen als Inhalt (`Patrols`), Gilde Burgwache, Herr Konrad von Engelberg, Frau Irmgard, sechs Wachen in zwei Schichten (Tor, Wehrgang, Zwinger), Gesinde; Dialoge mit Konrad und ein Botengang zum Vogt; Routinen in den Innenräumen folgen nach W9-3 (`docs/modules/ai.md` „Burg Engelberg“)
   - Stand (welt): Ausstattung Rittersaal/Kemenate (Leuchter, Läufer, Anrichte, Banner), Musik-Zone `BURG`, Verliestür als Mob-Instanz `mob_burg_door_verlies`, Wegpunkte zu Betten und Tischplätzen in Wachstube und Gesindestube, Winde des Fallgatters (`LEVER_BURG_TOR_WINDE`)
 
-**DoD:** Die bewohnte Burg auf dem Engelberg ist von der Stadt aus zu Fuß erreichbar und begehbar.
+**DoD:** Die bewohnte Burg auf dem Engelberg ist von der Stadt aus zu Fuß erreichbar und begehbar. – **Vom Projektinhaber abgenommen (2026-12-01).**
 
 ---
 
