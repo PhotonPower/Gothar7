@@ -16,8 +16,8 @@ Ausgangsmessung für `docs/modules/perf.md` „Plan Meilenstein D“: Wo steht L
   `--weather=regen --exec=lock_weather(true)`. Zwei Läufe je Szenario (Werte unten: Lauf 1 / Lauf 2 bzw. Mittel),
   keine fremde GPU-Last (vorher 0 % Auslastung, P8). Parallel lief ein fremder CPU-Prozess des Projektinhabers
   (`reconstruct.py`).
-- **Intel UHD:** *ausstehend.* Die Messung braucht eine Windows-GPU-Einstellung für eine Kopie von `gothar.exe`
-  (Registry). Der Koordinator holt dafür die Zustimmung des Projektinhabers ein.
+- **Intel UHD:** nicht gemessen. Der Projektinhaber hat die nötige Windows-GPU-Einstellung (Registry) abgelehnt und die
+  Mindest-Hardware auf die RTX-Klasse festgelegt (perf.md, Entscheidung D4 vom 2026-12-01).
 
 ## Orte
 
@@ -105,16 +105,13 @@ Einzelbild 13,2 ms (Wehrplatte, einmal in Lauf 1; Lauf 2 6,9 ms). Reserve gegen�
 | Grafikspeicher (Windows-Zähler „GPU Process Memory – Dedicated Usage“) | **1,0–1,1 GB** | 0,35 GB |
 
 Gemessen alle 0,5 s von außen (PowerShell, Zähler `\GPU Process Memory(pid_*)\Dedicated Usage`). Leonberg belegt
-damit etwa 6 % des Grafikspeichers der RTX 3080 Laptop (16 GB) und liegt auch für 4-GB-Karten im Rahmen; Intel UHD
-teilt sich den Arbeitsspeicher.
+damit etwa 6 % des Grafikspeichers der RTX 3080 Laptop (16 GB) und liegt auch für 4-GB-Karten im Rahmen.
 
 ## Bewertung
 
 - **DoD auf der RTX 3080 Laptop heute erfüllt** – mit großer Reserve (p99 ≤ 7,8 ms, Einzelbilder ≤ 13,2 ms bei
   16,6 ms Budget), auch nachts mit Regen, auf der Fernsicht von der Wehrplatte und mit 60 zusätzlichen NPCs.
-- **Offen für die DoD:** Intel UHD (Zielwert ≥ 30 FPS bei 1280 × 720 und niedrigen Einstellungen, Entscheidung 1
-  von 2026-11-07); frühere Werte (Überblick 22–25 ms) liegen knapp darunter bzw. darüber; damals ohne Fernsicht,
-  Gras, Wasser und Burg. **Ausstehend.**
+- **Offen für die DoD:** 1920 × 1080 (Entscheidung D4) und die Ladezeit aus dem Paket (D3) – beide in MD0.
 - **Nicht gemessen, aber für „stabil“ wichtig:** Ruckler beim Bewegen (Laufen und Fliegen durch die Stadt, Weltwechsel
   in den Dungeon und zurück); mit allem vorab geladen gibt es heute kein Nachladen unterwegs, aber Schatten-Kadenz,
   LOD-Wechsel und Figuren, die in die KI-LOD kommen, können Spitzen erzeugen. Ein Pfad-Szenario folgt in MD0.
