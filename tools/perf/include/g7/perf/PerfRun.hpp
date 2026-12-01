@@ -10,6 +10,7 @@
 #include <g7/runtime/FrameTimes.hpp>
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,7 @@ private:
     {
         Load,
         Start,
+        WorldChange,
         Warmup,
         Measure,
         Done
@@ -42,6 +44,9 @@ private:
     void spawnExtraNpcs(Engine& engine, const Scenario& s);
     void finishRun(Engine& engine);
     void finishScenario(Engine& engine);
+    /// Path scenarios: the camera at `distance` metres along the path.
+    void placeOnPath(Engine& engine, const Scenario& s, f32 distance);
+    void collectLargeModelsWithoutLod2(Engine& engine);
 
     std::string m_names;
     std::string m_file;
@@ -69,5 +74,12 @@ private:
     f64 m_lights = 0.0;
     f64 m_simulated = 0.0;
     u32 m_simulatedMax = 0;
+    u32 m_overBudget = 0;
+    f32 m_pathTravelled = 0.0f;
+    std::string m_homeWorld;    ///< the world the run started in (scenarios without `world`)
+    std::string m_changeTarget; ///< a level change in progress
+    f64 m_changeStart = 0.0;
+    u32 m_changeFrames = 0;
+    std::optional<f64> m_changeMs; ///< the last level change, for the next report
 };
 } // namespace g7::perf

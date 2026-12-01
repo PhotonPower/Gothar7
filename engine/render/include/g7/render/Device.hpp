@@ -31,6 +31,14 @@ static_assert(sizeof(DrawIndexedIndirect) == 20);
 using GlProc = void (*)();
 using GlLoader = GlProc (*)(const char* name);
 
+/// Graphics memory of the whole GPU (not only this process), in KiB (perf.md MD0).
+struct GpuMemory
+{
+    u64 totalKb = 0;     ///< dedicated memory
+    u64 availableKb = 0; ///< still free now
+    [[nodiscard]] u64 usedKb() const noexcept { return totalKb > availableKb ? totalKb - availableKb : 0; }
+};
+
 struct DeviceInfo
 {
     std::string vendor;
@@ -38,7 +46,8 @@ struct DeviceInfo
     std::string version;
     i32 major = 0;
     i32 minor = 0;
-    f32 maxAnisotropy = 1.0f; ///< 1 if anisotropic filtering is unavailable.
+    f32 maxAnisotropy = 1.0f;   ///< 1 if anisotropic filtering is unavailable.
+    bool gpuMemoryInfo = false; ///< GL_NVX_gpu_memory_info (NVIDIA): Device::memory() reports
 };
 
 /// Rectangle in pixels of the bound target, origin bottom-left (GL convention).
@@ -75,6 +84,8 @@ public:
     Device& operator=(const Device&) = delete;
 
     [[nodiscard]] const DeviceInfo& info() const noexcept { return m_info; }
+    /// Graphics memory now; nullopt without GL_NVX_gpu_memory_info (other vendors).
+    [[nodiscard]] std::optional<GpuMemory> memory() const;
 
     // --- Resources ---
     [[nodiscard]] Result<rhi::Buffer> createBuffer(const rhi::BufferDesc& desc);

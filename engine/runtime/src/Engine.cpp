@@ -3207,3 +3207,17 @@ std::string Engine::rendererName() const
     return m_device ? m_device->info().renderer : std::string("no device");
 }
 } // namespace g7
+
+namespace g7
+{
+bool Engine::setWeatherSettled(std::string_view name, bool lock)
+{
+    if (!m_weather.set(name, m_gameTime.clock(), 0.0))
+    {
+        return false;
+    }
+    m_weather.settle();
+    m_weather.lock(lock);
+    return true;
+}
+} // namespace g7

@@ -97,6 +97,10 @@ std::optional<GamepadButton> gamepadButtonFromName(sv);
   Bibliothek): `game/src/main.cpp`, `tests/render_gpu/gpu_preference.cpp`. Umschalten auf die sparsame GPU ggf.
   später mit den Grafik-Optionen (M14).
 
+### `Memory.hpp` (Meilenstein D, MD0)
+- `processMemory()` – Speicher des Prozesses: `workingSet`, `peakWorkingSet`, `privateBytes` (Windows
+  `K32GetProcessMemoryInfo`, Linux `/proc/self/status` VmRSS/VmHWM/RssAnon; sonst `nullopt`). Für die Perf-Berichte.
+
 ### `Time.hpp`
 - `nowSeconds()` – monotone Uhr (`SDL_GetTicksNS`), `sleepPrecise(seconds)` – genaues Warten
   (`SDL_DelayPrecise`; normale OS-Sleeps sind unter Windows 1–15 ms grob). Nutzt die Engine für das Frame-Limit.

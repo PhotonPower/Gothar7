@@ -26,6 +26,10 @@ std::vector<u8> Device::readPixels(i32, i32, i32, i32, const rhi::Framebuffer*) 
 void Device::onDebugMessage(u32, u32, u32, DebugSeverity, const char*)
 {
 }
+std::optional<GpuMemory> Device::memory() const
+{
+    return std::nullopt;
+}
 
 #else
 
@@ -41,6 +45,25 @@ void* loadProc(const char* name)
 {
     return reinterpret_cast<void*>(g_loader(name));
 }
+
+bool hasExtension(std::string_view wanted)
+{
+    GLint count = 0;
+    glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+    for (GLint i = 0; i < count; ++i)
+    {
+        if (std::string_view(
+                reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)))) == wanted)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// GL_NVX_gpu_memory_info (not in glad's list): sizes in KiB.
+constexpr GLenum kGpuMemoryTotalAvailable = 0x9048;
+constexpr GLenum kGpuMemoryCurrentAvailable = 0x9049;
 
 bool hasAnisotropicFiltering(const DeviceInfo& info)
 {
@@ -161,6 +184,7 @@ Result<std::unique_ptr<Device>> Device::create(GlLoader loader, bool debugOutput
     // come from perspectiveReverseZ, depth is cleared to 0 and compared with GreaterEqual.
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 
+    info.gpuMemoryInfo = hasExtension("GL_NVX_gpu_memory_info");
     if (hasAnisotropicFiltering(info))
     {
         glGetFloatv(rhi::gl::kMaxTextureMaxAnisotropy, &info.maxAnisotropy);
@@ -176,6 +200,19 @@ Result<std::unique_ptr<Device>> Device::create(GlLoader loader, bool debugOutput
         G7_LOG_DEBUG("render", "GL debug output enabled");
     }
     return device;
+}
+
+std::optional<GpuMemory> Device::memory() const
+{
+    if (!m_info.gpuMemoryInfo)
+    {
+        return std::nullopt;
+    }
+    GLint total = 0;
+    GLint available = 0;
+    glGetIntegerv(kGpuMemoryTotalAvailable, &total);
+    glGetIntegerv(kGpuMemoryCurrentAvailable, &available);
+    return GpuMemory{static_cast<u64>(total), static_cast<u64>(available)};
 }
 
 Device::~Device()

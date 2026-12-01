@@ -3,10 +3,15 @@
 #include <g7/core/Profiler.hpp>
 #include <g7/core/Version.hpp>
 #include <g7/perf/PerfRun.hpp>
+#include <g7/platform/Memory.hpp>
+#include <g7/platform/Time.hpp>
+#include <g7/platform/Window.hpp>
+#include <g7/render/Device.hpp>
 #include <g7/runtime/Engine.hpp>
 #include <g7/runtime/StartView.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <format>
 #include <span>
 
@@ -16,6 +21,19 @@ namespace
 {
 /// Longest wait for streamed models before measuring anyway.
 constexpr f64 kMaxWarmupSeconds = 120.0;
+
+/// A level change that has not happened after this many frames failed (the engine logged why).
+constexpr u32 kMaxChangeFrames = 5;
+
+std::string lower(std::string_view text)
+{
+    std::string out(text);
+    std::transform(out.begin(), out.end(), out.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return out;
+}
+
+constexpr f64 kMiB = 1024.0 * 1024.0;
 
 bool modelsSettled(const Engine& engine)
 {
@@ -67,11 +85,25 @@ void PerfRun::update(Engine& engine, f64 realSeconds, bool, bool)
             return;
         }
         m_scenarios = std::move(selected).value();
+        m_homeWorld = engine.worldPath();
         startRun(engine);
         return;
     }
     case Phase::Start:
         startRun(engine);
+        return;
+    case Phase::WorldChange:
+        if (lower(engine.worldPath()) == lower(m_changeTarget))
+        {
+            m_changeMs = (platform::nowSeconds() - m_changeStart) * 1000.0;
+            G7_LOG_INFO("perf", "level change to {}: {:.0f} ms", m_changeTarget, *m_changeMs);
+            m_changeTarget.clear();
+            startRun(engine);
+        }
+        else if (++m_changeFrames > kMaxChangeFrames)
+        {
+            fail(engine, std::format("--perf: level change to {} failed", m_changeTarget));
+        }
         return;
     case Phase::Warmup:
         m_warmup += realSeconds;
@@ -101,6 +133,13 @@ void PerfRun::measure(Engine& engine, f64 realSeconds)
         return; // that frame was still warm-up
     }
     m_frameTimes.add(realSeconds);
+    if (realSeconds * 1000.0 > kFrameBudgetMs)
+    {
+        ++m_overBudget;
+        const Vec3 at = engine.camera().transform.position; // where the slow frame was drawn
+        G7_LOG_WARN("perf", "slow frame {:.1f} ms (frame {}) at {:.1f}, {:.1f}, {:.1f}", realSeconds * 1000.0,
+                    m_frameTimes.size(), at.x, at.y, at.z);
+    }
     std::map<std::string, f64> frameZones;
     for (const profiler::ZoneStats& zone : profiler::lastFrame())
     {
@@ -139,6 +178,19 @@ void PerfRun::measure(Engine& engine, f64 realSeconds)
     const auto simulated = static_cast<u32>(engine.simulatedCreatureCount());
     m_simulated += simulated;
     m_simulatedMax = std::max(m_simulatedMax, simulated);
+    const Scenario& s = m_scenarios[m_scenario];
+    if (s.isPath())
+    {
+        // The flight goes on in real time; it ends at the last point.
+        m_pathTravelled += static_cast<f32>(realSeconds) * s.speed;
+        if (m_pathTravelled >= pathLength(s.path))
+        {
+            finishRun(engine);
+            return;
+        }
+        placeOnPath(engine, s, m_pathTravelled);
+        return;
+    }
     if (m_frameTimes.size() >= m_perf.frames)
     {
         finishRun(engine);
@@ -188,6 +240,18 @@ void PerfRun::startRun(Engine& engine)
     const Scenario& s = m_scenarios[m_scenario];
     if (m_time == 0)
     {
+        // MD0: the scenario's world (default: the one the run started in); another one is a timed level
+        // change.
+        const std::string& world = s.world.empty() ? m_homeWorld : s.world;
+        if (!world.empty() && lower(world) != lower(engine.worldPath()))
+        {
+            m_changeTarget = world;
+            m_changeStart = platform::nowSeconds();
+            m_changeFrames = 0;
+            engine.requestWorldChange(world, "");
+            m_phase = Phase::WorldChange;
+            return;
+        }
         m_report = {};
         m_report.scenario = s.name;
         m_report.build =
@@ -195,6 +259,15 @@ void PerfRun::startRun(Engine& engine)
         m_report.renderer = engine.rendererName();
         m_report.width = m_width;
         m_report.height = m_height;
+        if (platform::Window* window = engine.window())
+        {
+            const platform::Extent size = window->pixelSize(); // the real one (fullscreen: the desktop's)
+            m_report.width = size.width;
+            m_report.height = size.height;
+        }
+        m_report.world = engine.worldPath();
+        m_report.worldChangeMs = m_changeMs;
+        m_changeMs.reset();
 #if defined(G7_PROFILING) && G7_PROFILING
         m_report.profiling = true;
 #endif
@@ -207,7 +280,17 @@ void PerfRun::startRun(Engine& engine)
     view.player = s.player;
     const u32 minute = s.minutesOfDay[m_time];
     engine.gameTime().setTime(engine.gameTime().day(), minute / 60, minute % 60);
+    if (!s.weather.empty() && !engine.setWeatherSettled(s.weather, true))
+    {
+        fail(engine, std::format("--perf: {}: no weather '{}' in data/weather.toml", s.name, s.weather));
+        return;
+    }
     engine.applyView(view); // after the time: its log line shows the measured time
+    m_pathTravelled = 0.0f;
+    if (s.isPath())
+    {
+        placeOnPath(engine, s, 0.0f);
+    }
     if (m_time == 0 && s.extraNpcs > 0)
     {
         spawnExtraNpcs(engine, s);
@@ -222,6 +305,7 @@ void PerfRun::startRun(Engine& engine)
     m_triangles = 0.0;
     m_lights = 0.0;
     m_simulated = 0.0;
+    m_overBudget = 0;
     m_simulatedMax = 0;
     m_phase = Phase::Warmup;
 }
@@ -249,6 +333,22 @@ void PerfRun::finishRun(Engine& engine)
     run.creatures = static_cast<u32>(engine.creatureCount());
     run.simulatedCreatures = m_simulated / frames;
     run.simulatedMax = m_simulatedMax;
+    run.overBudgetFrames = m_overBudget;
+    run.pathMetres = s.isPath() ? static_cast<f64>(pathLength(s.path)) : 0.0;
+    if (const auto memory = platform::processMemory())
+    {
+        run.ramMb = static_cast<f64>(memory->workingSet) / kMiB;
+        run.ramPeakMb = static_cast<f64>(memory->peakWorkingSet) / kMiB;
+        run.ramPrivateMb = static_cast<f64>(memory->privateBytes) / kMiB;
+    }
+    if (const render::Device* device = engine.renderDevice())
+    {
+        if (const auto gpu = device->memory())
+        {
+            run.vramUsedMb = static_cast<f64>(gpu->usedKb()) / 1024.0;
+            run.vramTotalMb = static_cast<f64>(gpu->totalKb) / 1024.0;
+        }
+    }
     G7_LOG_INFO("perf", "{}", summaryLine(s.name, run));
     m_report.runs.push_back(std::move(run));
     if (++m_time < s.minutesOfDay.size())
@@ -262,6 +362,7 @@ void PerfRun::finishRun(Engine& engine)
 void PerfRun::finishScenario(Engine& engine)
 {
     m_report.loadPhases = engine.loadPhases();
+    collectLargeModelsWithoutLod2(engine);
     const std::string json = toJson(m_report);
     const fs::Path file = m_outDir / fs::fromUtf8(std::format("perf_{}.json", m_report.scenario));
     if (auto dir = fs::createDirectories(m_outDir); !dir)
@@ -284,5 +385,38 @@ void PerfRun::finishScenario(Engine& engine)
     }
     m_phase = Phase::Done;
     engine.requestQuit();
+}
+void PerfRun::placeOnPath(Engine& engine, const Scenario& s, f32 distance)
+{
+    const PathPose pose = pathPose(s.path, distance);
+    engine.placeFreeCamera(pose.position, pose.yawDegrees, s.pitchDegrees);
+}
+
+void PerfRun::collectLargeModelsWithoutLod2(Engine& engine)
+{
+    // MD0: the far view draws large instances in level 2; models without one stay whole (list for welt).
+    const f32 farRadius = static_cast<f32>(engine.settings().get<f64>("render.far_view_radius", 4.0));
+    std::map<std::string, ModelWithoutLod2> models;
+    for (const SceneInstance& instance : engine.instances())
+    {
+        if (instance.model == nullptr || instance.vob.value == 0 ||
+            glm::length(instance.bounds.max - instance.bounds.min) * 0.5f < farRadius ||
+            instance.model->mesh.maxLod() >= 2)
+        {
+            continue;
+        }
+        ModelWithoutLod2& entry = models[instance.model->name];
+        entry.model = instance.model->name;
+        entry.levels = instance.model->mesh.maxLod() + 1;
+        ++entry.instances;
+    }
+    m_report.largeModelsWithoutLod2.clear();
+    for (auto& [name, entry] : models)
+    {
+        m_report.largeModelsWithoutLod2.push_back(std::move(entry));
+    }
+    std::stable_sort(m_report.largeModelsWithoutLod2.begin(), m_report.largeModelsWithoutLod2.end(),
+                     [](const ModelWithoutLod2& a, const ModelWithoutLod2& b)
+                     { return a.instances > b.instances; });
 }
 } // namespace g7::perf

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <format>
 
 namespace g7::perf
@@ -71,13 +72,38 @@ Result<PerfFile> parsePerfFile(std::string_view toml, std::string_view source)
             return Error{std::format("{}: scenario '{}' twice", source, s.name)};
         }
         s.description = c.get<std::string>(at + ".description", "");
-        auto camera = vec3(c, at + ".cam", source);
-        if (!camera)
+        for (usize p = 0, count = c.arraySize(at + ".path"); p < count; ++p)
         {
-            return camera.error();
+            auto point = vec3(c, std::format("{}.path[{}]", at, p), source);
+            if (!point)
+            {
+                return point.error();
+            }
+            s.path.push_back(point.value());
         }
-        s.camera = camera.value();
-        s.yawDegrees = static_cast<f32>(c.get<f64>(at + ".yaw", 0.0));
+        s.speed = static_cast<f32>(c.get<f64>(at + ".speed", s.speed));
+        if (c.contains(at + ".path") && (!s.isPath() || !(s.speed > 0.0f)))
+        {
+            return Error{
+                std::format("{}: {}: a path needs at least two points [x, y, z] and speed > 0", source, at)};
+        }
+        if (s.isPath() && !c.contains(at + ".cam"))
+        {
+            s.camera = s.path.front(); // the path starts there
+        }
+        else
+        {
+            auto camera = vec3(c, at + ".cam", source);
+            if (!camera)
+            {
+                return camera.error();
+            }
+            s.camera = camera.value();
+        }
+        s.weather = c.get<std::string>(at + ".weather", s.weather);
+        s.world = c.get<std::string>(at + ".world", "");
+        s.yawDegrees =
+            static_cast<f32>(c.get<f64>(at + ".yaw", s.isPath() ? yawAlong(s.path[1] - s.path[0]) : 0.0));
         s.pitchDegrees = static_cast<f32>(c.get<f64>(at + ".pitch", 0.0));
         s.player = s.camera - Vec3(0.0f, 1.6f, 0.0f);
         if (c.contains(at + ".player"))
@@ -149,5 +175,48 @@ Result<std::vector<Scenario>> selectScenarios(const PerfFile& file, std::string_
         return Error{"no perf scenario given"};
     }
     return selected;
+}
+f32 yawAlong(const Vec3& direction) noexcept
+{
+    if (direction.x == 0.0f && direction.z == 0.0f)
+    {
+        return 0.0f;
+    }
+    return glm::degrees(
+        std::atan2(0.0f - direction.x, 0.0f - direction.z)); // 0 - x: no -0 (yaw 180, not -180)
+}
+
+f32 pathLength(std::span<const Vec3> path) noexcept
+{
+    f32 length = 0.0f;
+    for (usize i = 1; i < path.size(); ++i)
+    {
+        length += glm::distance(path[i - 1], path[i]);
+    }
+    return length;
+}
+
+PathPose pathPose(std::span<const Vec3> path, f32 distance) noexcept
+{
+    if (path.empty())
+    {
+        return {};
+    }
+    if (path.size() == 1)
+    {
+        return {path.front(), 0.0f};
+    }
+    f32 left = std::max(distance, 0.0f);
+    for (usize i = 1; i < path.size(); ++i)
+    {
+        const f32 segment = glm::distance(path[i - 1], path[i]);
+        if (left <= segment || i + 1 == path.size())
+        {
+            const f32 t = segment > 0.0f ? std::min(left / segment, 1.0f) : 1.0f;
+            return {glm::mix(path[i - 1], path[i], t), yawAlong(path[i] - path[i - 1])};
+        }
+        left -= segment;
+    }
+    return {path.back(), 0.0f};
 }
 } // namespace g7::perf
