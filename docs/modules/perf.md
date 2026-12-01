@@ -1,6 +1,6 @@
 # perf – Plan M17 (Profiling, Budgets, Job-System)
 
-Stand: **Plan freigegeben** (Projektinhaber, 2026-11-07; alle Vorschläge übernommen). **Teil A umgesetzt:** Tracy 0.14 im Preset `profile` (ADR 0024 angenommen), Zonen je System (Spieler, Kreaturen, KI, Wahrnehmung, Wege, Animation, Kampf, Mobs, Skripte, Physik, Audio, UI, Culling, Schatten je Kaskade, Gelände, Figuren, Post, Welt laden), GPU-Zonen je Durchgang über `PassTimes`, Thread-Name der Asset-Arbeiter. Benutzen: `cmake --preset profile && cmake --build --preset profile`, `build/profile/game/gothar`, dann den Tracy-Viewer 0.14 (separat, nicht im Repo) verbinden; ohne Viewer misst Tracy nicht (on-demand). **Teil B umgesetzt:** `gothar --perf=<namen>|all` mit `assets/source/data/perf.toml` (markt, gasse, stube um 10:00 und 21:00; Stress `markt_voll` mit 60 NPCs mehr), Bericht `perf_<name>.json`, Ladephasen; erste Werte in `docs/perf/2026-11-07-erste-messung.md`. **Teil C umgesetzt: C1 Job-System (`core/Jobs.hpp`), C2 Animation parallel (C3/C4 entfallen); Teil D: KI-LOD-Obergrenze nach Anzahl umgesetzt.**
+Stand: **Plan freigegeben** (Projektinhaber, 2026-11-07; alle Vorschläge übernommen). **Teil A umgesetzt:** Tracy 0.14 im Preset `profile` (ADR 0024 angenommen), Zonen je System (Spieler, Kreaturen, KI, Wahrnehmung, Wege, Animation, Kampf, Mobs, Skripte, Physik, Audio, UI, Culling, Schatten je Kaskade, Gelände, Figuren, Post, Welt laden), GPU-Zonen je Durchgang über `PassTimes`, Thread-Name der Asset-Arbeiter. Benutzen: `cmake --preset profile && cmake --build --preset profile`, `build/profile/game/gothar`, dann den Tracy-Viewer 0.14 (separat, nicht im Repo) verbinden; ohne Viewer misst Tracy nicht (on-demand). **Teil B umgesetzt:** `gothar --perf=<namen>|all` mit `assets/source/data/perf.toml` (markt, gasse, stube um 10:00 und 21:00; Stress `markt_voll` mit 60 NPCs mehr), Bericht `perf_<name>.json`, Ladephasen; erste Werte in `docs/perf/2026-11-07-erste-messung.md`. **Teil C umgesetzt: C1 Job-System (`core/Jobs.hpp`), C2 Animation parallel (C3/C4 entfallen); Teil D: KI-LOD-Obergrenze nach Anzahl umgesetzt.** **Meilenstein D:** Basis-Messung `docs/perf/2026-12-01-meilenstein-d-basis.md`, Plan (Teile MD0–MD6) im Abschnitt „Plan Meilenstein D“ – Freigabe ausstehend.
 Ziel (Meilenstein D): Release-Build stabil ≥ 60 FPS in der größten Welt (Leonberg) auf Zielhardware. Erst messen, dann
 parallelisieren. Die Entscheidungen des Projektinhabers stehen am Ende, nummeriert.
 
@@ -146,6 +146,146 @@ Schattenkaskaden seltener für ferne Kacheln, Draw-Bündel, Ladezeit. Jede Ände
 | D | Optimierungen nach Messung | offen |
 
 A und B zuerst: Sie liefern die Zahlen, nach denen C priorisiert wird.
+
+## Plan Meilenstein D (2026-12-01, Vorschlag – Freigabe ausstehend)
+Auftrag des Projektinhabers (2026-12-01, über den Koordinator): Meilenstein D „Leistung“. DoD: **Release-Build läuft
+stabil ≥ 60 FPS in der größten Welt auf Zielhardware.** Offener M17-Punkt: „Welt-Streaming in Zellen,
+Ladezeiten-Optimierung“. Größte Welt: Leonberg (2500 × 2000 m Gelände, ~1400 Häuser, Burg auf dem Engelberg,
+Fernsicht bis 1500 m, ~9800 Vobs). Phase 1 = messen und planen; Basis: `docs/perf/2026-12-01-meilenstein-d-basis.md`.
+
+### Ausgangslage (Basis-Messung)
+- **RTX 3080 Laptop, 1600 × 900, Release:** alle sechs Orte weit im Budget. Mittel 3,4–4,8 ms, p99 ≤ 7,8 ms
+  (Marktplatz Nacht), schlechtestes Einzelbild 13,2 ms (Wehrplatte, einmal); Stress `markt_voll` p99 7,3 ms. Die GPU
+  bestimmt die Bildzeit (3,1–4,2 ms, davon 85–95 % Schatten + Hauptpass). Auf der CPU sind `render::scene` (0,8–2,3 ms,
+  Fernsicht 1,95 ms) und ein fester Schritt (0,15–0,8 ms, p99 ~1,1 ms) die größten Posten.
+- **Speicher:** 1,8–1,9 GB Arbeitsspeicher, ~1,0 GB Grafikspeicher (6 % der Karte). Kein Engpass.
+- **Ladezeit:** 3,5–4,0 s warm, 6,6 s kalt bis zum ersten Bild (Entwicklungs-Build mit `.glb`); alles wird vor dem
+  ersten Bild synchron geladen: Häuser und Modelle 0,7 s (kalt 2,6 s), Figuren 1,1 s (kalt 1,8 s), Welt 0,5 s,
+  Fenster/OpenGL 0,3 s.
+- **Intel UHD:** ausstehend (Registry-Einstellung braucht die Zustimmung des Projektinhabers). Ziel nach Entscheidung
+  1: ≥ 30 FPS bei 1280 × 720 und niedrigen Einstellungen; letzter Wert (Überblick, ohne Fernsicht/Burg/Gras) 22–25 ms.
+
+### Wo das Budget gerissen wird
+- **Bildzeit RTX 3080: nirgends.** Reserve etwa Faktor 2 (p99) bis 3,5 (Mittel). Die DoD ist dort heute schon
+  erfüllt – für die gemessenen festen Orte.
+- **Unbekannt und Risiko:**
+  1. **Intel UHD** (Stufe „niedrig“): Fernsicht (1343 Draws auf der Wehrplatte), Burg und Gras sind seit der letzten
+     Messung dazugekommen; das Bild könnte die 33 ms reißen.
+  2. **Ruckler in Bewegung** („stabil“): nicht gemessen. Heute lädt unterwegs nichts nach, aber LOD-Wechsel,
+     Schatten-Kadenz, NPCs, die in die KI-LOD kommen, und der Weltwechsel (Dungeon ↔ Leonberg, 3–4 s) können Spitzen
+     über 16,6 ms erzeugen.
+  3. **Ladezeit** hat kein Budget; sie wächst mit jedem Haus, jedem NPC und jeder Welt-Erweiterung linear, weil alles
+     vor dem ersten Bild geladen wird. Vorschlag (Frage 4): Paket, warmer Start ≤ 2 s, kalter ≤ 4 s bis zum ersten Bild;
+     Weltwechsel ≤ 1,5 s.
+- Folgerung: **Streaming ist für Leonberg heute kein FPS-Thema, sondern eines der Ladezeit und des Wachstums.** Der
+  Plan setzt deshalb zuerst die Messlücken (MD0) und die Ladezeit (MD1) um und baut Streaming so, dass Spielstand, KI,
+  Skripte und das Weltformat unverändert bleiben.
+
+### Grundsatz: Szene vollständig, Ressourcen in Zellen
+- **Die Szene bleibt ganz geladen:** alle Vobs (EnTT), Wegnetz, Zonen, Trigger, Mobs, Lichter, Klänge, NPC-Zustände.
+  Das sind Daten von wenigen MB, und an ihnen hängen Spielstand (Delta gegen die Datei, `VobId`), Skripte (Namen,
+  `VobId`), KI-Routinen (Sprünge nicht simulierter NPCs, Mobs) und Trigger. Nichts davon muss „Zellen“ kennen.
+- **Gestreamt werden nur Ressourcen der Darstellung und Kollision:** Render-Modelle in Detailstufe 0/1 (Geometrie
+  und ihre Texturen), Figuren-Ressourcen (Teile, Bilder, Zusammenbau) und – nur falls MD1 es nötig macht – statische
+  Kollisionskörper.
+- **Immer geladen:** Gelände (Höhen 9,6 MB R16, Splat, Löcher; 1280 Kacheln mit Frustum-Culling – Streaming lohnt erst
+  ab Welten über etwa 4096² Proben), die **Fern-Stufe** (LOD 2 aller großen Objekte ab `far_view_radius`, die die
+  Fernsicht bis 1500 m ohnehin zeigt), Wasser, Lichter, Gras-Daten. Damit entstehen beim Nachladen **keine Löcher**:
+  eine Zelle verfeinert sich von LOD 2 auf LOD 0/1; nur kleine Deko (unter 4 m) erscheint neu, und die liegt jenseits
+  von 400 m ohnehin im Dunst bzw. unter `size_cull`.
+- **Zellen:** 128 m über x/z (wie das Fern-Raster; Leonberg 20 × 16 = 320 Zellen, der Kern etwa 6 × 6). Zugeordnet
+  wird nach der Mitte der Bounds; der Index entsteht zur Laufzeit aus der Szene (kein Feld im Weltformat). Ein Vob, der
+  bewegt wird (Editor, Mover), wechselt die Zelle beim Neuaufbau des Rasters wie heute.
+- **Ringe um die Kamera** (und den Helden, wenn die Kamera frei fliegt): Detail-Ring bis `view_distance` + 64 m
+  (≈ 464 m, ~45 Zellen) laden, erst ab + 160 m entladen (Hysterese); Figuren-Ring `figure_distance` (150 m) + 30 m.
+  Innen (Innenzone) reicht der Detail-Ring über die Hauszelle hinaus wie draußen, damit der Blick aus der Tür nichts
+  vermisst.
+- **Speicher-Obergrenze** statt fester Ringe als Rückfall: über `[stream] budget_mb` (Vorgabe 0 = unbegrenzt) wird
+  zuerst das Fernste entladen. Auf der RTX 3080 wird das nie greifen; auf Intel UHD (geteilter Speicher) kann es.
+
+### Laden im Hintergrund
+- **Lesen und Dekodieren** (`.g7mesh`/`.glb`, KTX2) auf den Arbeitern des `AssetManager` (heute 2) bzw. als Jobs
+  (`core/Jobs.hpp`); kein Lua, keine Registry-Zugriffe (Regeln aus Teil C).
+- **GPU-Upload auf dem Hauptthread mit Budget je Bild** (`[stream] upload_ms`, Vorschlag 1,5 ms bzw. 8 MB je Bild);
+  Reihenfolge nach Abstand, im Sichtkegel zuerst; verlässt eine Zelle den Ring, bevor sie fertig ist, wird abgebrochen.
+- **Kollision** (nur falls MD4 kommt): Formen als Jobs bauen, Körper gebündelt einfügen
+  (`BodyInterface::AddBodiesPrepare/Finalize`, Jolt ist dafür gebaut); Kollisions-Ring um den Helden **und um jede
+  simulierte Kreatur und jedes Geschoss** (≥ `simulation_distance` + 40 m), damit nichts durch den Boden einer
+  ungeladenen Zelle fällt. Teleport, Weltwechsel und Laden eines Spielstands warten auf den Ring um das Ziel
+  (synchron, hinter der Schwarzblende, die es schon gibt).
+- **Erstes Bild:** synchron nur der Ring um den Startpunkt (etwa 150 m) und die Fern-Stufe, der Rest strömt nach.
+
+### Zusammenspiel
+- **Spielstand (ADR 0021):** unverändert. Der Delta-Vergleich arbeitet auf der vollständigen Szene; ob ein Modell
+  geladen ist, wird nicht gespeichert. Speichern während des Nachladens ist erlaubt.
+- **KI-LOD und NPC-Simulation:** bleibt wie heute nach Abstand (`simulation_distance` 80 m, `max_simulated` 32);
+  nicht simulierte NPCs springen weiter nach ihrer Routine (wie Gothic 1). Neu nur: die Figur eines NPCs wird erst
+  zusammengebaut, wenn er in den Figuren-Ring kommt (bis dahin ist er unsichtbar und braucht sie nicht); ein
+  simulierter NPC hat immer Kollision (Ring-Regel oben). Kein „Einfrieren“ ganzer Zellen.
+- **Wegnetz:** unverändert und global (Pfadsuche über das ganze Netz, wenige tausend Punkte); Reflexions-Proben
+  entlang des Wegnetzes bleiben, wie sie sind.
+- **Weltformat (`world_format`, Vertrag mit welt):** **keine Pflichtänderung.** Vorschläge (alle optional, nur nach
+  Absprache):
+  1. Ein **gekochtes Weltformat** aus `g7-cook` (Binärfassung mit Zellen-Index; spart das JSON-Lesen, heute 0,15 s)
+     – gehört dem Cooker (engine), die Quelle bleibt `.g7world` v1; welt merkt davon nichts. Erst wenn MD1 zeigt,
+     dass es lohnt.
+  2. **LOD 2 für jedes große Modell** (Begrenzungsradius ≥ 4 m): Der LOD-Vertrag erlaubt Modelle ohne Stufen; die
+     zeichnet die Fernsicht dann ganz und das Streaming müsste sie immer laden. MD0 zählt, welche das sind; welt
+     ergänzt die Stufen dort, wo es sich lohnt.
+  3. Das Zusammenfassen ferner Häuser je Zelle (HLOD) wäre ein neues Ausgabeformat; erst, wenn die Fernsicht auf
+     Intel UHD zu viele Draws hat – dann zuerst im Cooker (engine), nicht im Generator.
+- **ADR:** Ja – **ADR 0026 „Welt-Streaming: vollständige Szene, Ressourcen in Zellen“** (Status „Vorgeschlagen“, mit
+  dem MD2-PR, vor der Umsetzung zu bestätigen): Residenz-Zustände, Ringe, Upload-Budget, was nie gestreamt wird,
+  Regeln für Kollision/KI und Spielstand. Keine neue Abhängigkeit.
+
+### Ladezeiten-Optimierung (ohne Streaming)
+1. **Paket messen** (Preset `package`, `.g7pak` mit `.g7mesh`, `.g7skin`/`.g7anim`): Das ist die Zahl für Spieler;
+   der Entwicklungs-Build liest `.glb`.
+2. **Modelle parallel lesen:** die 685 Modelle (376 Häuser) über die Asset-Arbeiter bzw. Jobs statt nacheinander;
+   GPU-Upload danach gebündelt. Erwartung warm 0,7 → ~0,25 s, kalt 2,6 → ~1 s (SSD, paralleles Lesen).
+3. **Figuren erst bei Bedarf** (Figuren-Ring): beim Start nur die NPCs in 180 m um den Startpunkt; 1,1 s → ~0,3 s.
+   Teile und Bilder werden schon geteilt (`asset.md`).
+4. **Kollision parallel bauen, gebündelt einfügen** (heute 0,37 s für 9229 Körper).
+5. **Fenster/OpenGL (0,3 s) überlappen** mit dem Lesen der Weltdatei und der Skripte (die brauchen keinen Kontext).
+6. Gekochtes Weltformat (Vorschlag 1 oben), nur bei Bedarf.
+
+### Teile
+| Teil | Inhalt | Tests | Messpunkte |
+|---|---|---|---|
+| **MD0** Messung vervollständigen | `perf.toml`: `weather` (Lage + Sperre) und `world` je Szenario, die Orte dieser Messung fest (`markt_regen`, `e7`); Szenario-Art **Pfad** (Kamera/Held entlang Wegpunkten in fester Geschwindigkeit, z. B. Markt → Burgweg → Burghof und F3-Flug 30 m/s über die Stadt; Bilder über 16,6 ms zählen); Bericht mit RAM (Working Set, privat) und VRAM (`GL_NVX_gpu_memory_info`, sonst leer); Zählung großer Modelle ohne LOD 2; Paket-Ladezeit; Intel-UHD-Lauf (nach Zustimmung) | `test_perf.cpp`: neue Schlüssel, Fehler, Pfad-Szenario, JSON-Felder | alle sechs Orte + Pfad + Weltwechsel; RTX und Intel; Entwicklungs-Build und Paket |
+| **MD1** Ladezeit | Punkte 2–5 oben; Ladephasen feiner (Lesen/Dekodieren/Upload/Kollision) | gleiche Instanzen, Lichter, Körper wie vorher (Welt-Digest); Figuren erscheinen beim Annähern (runtime-Test); Szenario-Tests byte-gleich | Ladephasen kalt/warm/Paket vorher und nachher; Ziel ≤ 2 s warm (Paket) |
+| **MD2** Zellen und Residenz (ADR 0026) | Zellen-Index (128 m) zur Laufzeit, Ringe mit Hysterese, Zustände ungeladen/lädt/geladen, Fern-Stufe immer geladen; zunächst nur Render-Modelle LOD 0/1; Fenster „Streaming“ (F1) und F2-Zellgrenzen | Einheitentests (Zuordnung, Ringe, Hysterese, Budget-Reihenfolge); GPU-Test: Kamera fährt – Ferne zeigt LOD 2, Nähe lädt LOD 0, Entladen nach Hysterese, nichts fehlt | VRAM, erstes Bild, Pfad-Szenario p99/schlechtestes, Nachladungen je Sekunde |
+| **MD3** Hintergrund-Laden | Dekodieren auf Arbeitern/Jobs, Upload-Budget je Bild, Priorität, Abbruch; erstes Bild nur mit Start-Ring | Budget eingehalten (Lader-Attrappe), Reihenfolge, Abbruch; TSan-Workflow ohne Meldung | Pfad und F3-Flug: kein Bild > 16,6 ms durch Nachladen; erstes Bild |
+| **MD4** Kollision in Zellen (optional) | nur, wenn MD1/MD3 zeigen, dass Kollision Ladezeit oder Speicher kostet: Ring um Held, simulierte Kreaturen, Geschosse; synchrones Laden bei Teleport/Weltwechsel/Spielstand | NPC am Ringrand fällt nicht; Teleport in ungeladene Zelle; Spielstand laden; Szenario-Tests byte-gleich | Ladezeit, Speicher, Pfad |
+| **MD5** Stufe „niedrig“ / Intel UHD | nach den MD0-Zahlen: Vorgaben für `low` (Schattenweite, Fernsicht, Gras, Lichter, `multi_draw`), ggf. Fern-Stufe dünner | Einstellungs-Tests (Vorgaben je Stufe) | Intel UHD 1280 × 720 alle Orte ≥ 30 FPS |
+| **MD6** Abnahme | alle Orte + Pfad + Weltwechsel, RTX und Intel, Paket; Bericht `docs/perf/…-meilenstein-d-abnahme.md`; Roadmap-Punkt | – | DoD |
+
+**Reihenfolge:** MD0 → MD1 → MD2 → MD3 → (MD4 nur bei Bedarf) → MD6; MD5 parallel, sobald die Intel-Zahlen aus MD0
+vorliegen. Nach MD1 eine Zwischenmessung: Reichen Ladezeit und Pfad-Ruckler schon, kann der Projektinhaber MD2/MD3
+verschieben (Frage 5).
+
+### Gefühlsfragen an den Projektinhaber
+1. **Nachladen sichtbar?** Vorschlag: Ferne immer als LOD 2 da, Details ab ~460 m nachgeladen; kleine Deko kann jenseits
+   von 400 m im Dunst „auftauchen“. In Ordnung, oder soll Neues weich eingeblendet werden (kostet einen Shader-Zweig)?
+2. **Fernsicht oder FPS?** Auf der RTX bleibt die Fernsicht (1500 m). Auf schwacher Hardware (Stufe „niedrig“)
+   Vorschlag: Fernsicht 800 m, Schatten 80 m, Gras aus. Oder soll die Fernsicht Vorrang behalten und dafür anderes
+   sinken?
+3. **Mindest-Hardware:** Gilt weiter Intel UHD mit 1280 × 720, niedrig, ≥ 30 FPS (Entscheidung 1)? Und soll die
+   60-FPS-DoD zusätzlich bei 1920 × 1080 (Vollbild) gelten, nicht nur 1600 × 900?
+4. **Ladezeit:** Vorschlag Paket warm ≤ 2 s, kalt ≤ 4 s bis zum ersten Bild, Weltwechsel ≤ 1,5 s. Ladebildschirm mit
+   Fortschritt, oder wie heute schwarz einblenden und die Welt erscheint, während der Rest nachlädt?
+5. **Streaming Pflicht für D?** Die Bildrate erfüllt die DoD auf der RTX schon heute. Vorschlag: MD0, MD1, MD5 und
+   MD6 für die Abnahme; MD2/MD3 (Streaming) gehören zum Roadmap-Punkt und kommen danach, damit Leonberg wachsen kann.
+   Oder soll Streaming vor der Abnahme fertig sein?
+6. **NPCs außer Sicht:** bleibt es bei Gothic-1-Art (Routinen springen, keine Simulation in der Ferne)? Vorschlag: ja.
+
+### Fragen an welt (über den Koordinator)
+1. Wächst Leonberg noch nennenswert (Umland, weitere Weiler, Innenräume)? Grobe Zahl Vobs/Modelle am Ende der Spur –
+   sie bestimmt, wann Streaming und das gekochte Weltformat nötig werden.
+2. Haben alle großen Modelle (Häuser, Mauer, Burg, Kirche, Schloss, große Bäume) ein `_lod2`? MD0 liefert die Liste
+   der fehlenden; ergänzen nach Absprache.
+3. Ist ein gekochtes Weltformat aus `g7-cook` (Quelle bleibt `.g7world` v1, welt unberührt) in Ordnung?
+4. Die Dungeon-Ebenen bleiben eigene Welten (Weltwechsel), kein Streaming nötig – richtig so?
 
 ## Entscheidungen des Projektinhabers (2026-11-07, alle wie vorgeschlagen)
 1. **Zielhardware für die 60 FPS?** **Entschieden:** RTX 3080 Laptop bei 1600×900 und hohen Einstellungen muss 60 FPS
