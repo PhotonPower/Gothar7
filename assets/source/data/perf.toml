@@ -69,3 +69,13 @@ cam = [702.0, 95.6, -121.0]
 yaw = -90.0
 pitch = -4.0
 times = ["10:00", "21:00"]
+
+# Burgweg (W9-1, Meilenstein D): halfway up the castle road at WP_LEO_BURGWEG_050, looking down over the vineyards to
+# the town (slope, terraces, forest edge, far view over the valley).
+[[scenario]]
+name = "burgweg"
+description = "Burgweg auf halber Hoehe, Blick hinab ueber die Weinberge zur Stadt"
+cam = [434.6, 45.8, -147.3]
+yaw = 124.0
+pitch = -6.0
+times = ["10:00"]
